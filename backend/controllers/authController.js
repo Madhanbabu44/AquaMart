@@ -129,10 +129,7 @@ export const login = async (req, res, next) => {
 
 // LOGOUT
 export const logout = (req, res) => {
-  res.clearCookie("aquamart_token", {
-    ...cookieOptions,
-    maxAge: undefined,
-  });
+  res.clearCookie("aquamart_token", cookieOptions);
 
   return apiResponse(res, 200, "Logout successful");
 };

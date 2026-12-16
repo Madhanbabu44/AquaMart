@@ -24,8 +24,8 @@ const app = express();
 
 // Middleware
 const allowedOrigins = [
-  process.env.CLIENT_URL,
-].filter(Boolean);
+  "https://aqua-mart-orcin.vercel.app",
+];
 
 app.use(
   cors({

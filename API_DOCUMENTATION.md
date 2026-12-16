@@ -183,7 +183,6 @@ Base path: `/products`
 | GET | `/products` | Public | List products |
 | GET | `/products/:id` | Public | Product details |
 | GET | `/products/admin/all` | Admin | All products including inactive |
-| POST | `/products/upload-image` | Admin | Upload a product image |
 | POST | `/products` | Admin | Create product |
 | PUT | `/products/:id` | Admin | Update product |
 | DELETE | `/products/:id` | Admin | Delete or deactivate product |
@@ -208,30 +207,6 @@ Request:
   "status": "active"
 }
 ```
-
-### Upload Product Image
-
-```http
-POST /api/products/upload-image
-Content-Type: multipart/form-data
-```
-
-Send a file in the `image` field. JPG, PNG, and WebP files up to 5 MB are
-accepted. The endpoint requires an authenticated admin and returns the
-Cloudinary secure URL:
-
-```json
-{
-  "success": true,
-  "message": "Product image uploaded successfully",
-  "data": {
-    "image": "https://res.cloudinary.com/..."
-  }
-}
-```
-
-Use the returned `data.image` value in the product's `image` field when
-creating or updating the product.
 
 ### Product Search and Filters
 

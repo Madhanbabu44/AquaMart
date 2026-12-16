@@ -9,59 +9,6 @@ import InventoryTransaction from "../models/InventoryTransaction.js";
 import apiResponse from "../utils/apiResponse.js";
 import validator from "validator";
 import createActivityLog from "../utils/createActivityLog.js";
-import cloudinary from "../config/cloudinary.js";
-
-export const uploadProductImage = async (req, res, next) => {
-  try {
-    if (!req.file) {
-      const error = new Error("Select an image to upload.");
-      error.statusCode = 400;
-      throw error;
-    }
-
-    const {
-      CLOUDINARY_CLOUD_NAME,
-      CLOUDINARY_API_KEY,
-      CLOUDINARY_API_SECRET,
-    } = process.env;
-
-    if (
-      !CLOUDINARY_CLOUD_NAME ||
-      !CLOUDINARY_API_KEY ||
-      !CLOUDINARY_API_SECRET
-    ) {
-      const error = new Error("Image storage is not configured.");
-      error.statusCode = 503;
-      throw error;
-    }
-
-    const result = await new Promise((resolve, reject) => {
-      const stream = cloudinary.uploader.upload_stream(
-        {
-          folder: "aquamart/products",
-          resource_type: "image",
-          allowed_formats: ["jpg", "jpeg", "png", "webp"],
-        },
-        (error, uploadedImage) => {
-          if (error) {
-            reject(error);
-            return;
-          }
-
-          resolve(uploadedImage);
-        }
-      );
-
-      stream.end(req.file.buffer);
-    });
-
-    return apiResponse(res, 201, "Product image uploaded successfully", {
-      image: result.secure_url,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
 
 // ==========================================
 // VALIDATE MONGODB ID

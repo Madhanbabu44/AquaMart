@@ -17,7 +17,6 @@ import {
   TextField,
   Typography,
 } from "@mui/material";
-import { CloudUploadOutlined } from "@mui/icons-material";
 import api from "../services/api";
 
 function AdminProducts() {
@@ -40,13 +39,6 @@ function AdminProducts() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
-  const [imagePreview, setImagePreview] = useState("");
-  const [imageUploading, setImageUploading] = useState(false);
-
-  useEffect(() => {
-    if (!imagePreview.startsWith("blob:")) return undefined;
-    return () => URL.revokeObjectURL(imagePreview);
-  }, [imagePreview]);
 
   const fetchData = async () => {
     try {
@@ -85,41 +77,6 @@ function AdminProducts() {
   const resetForm = () => {
     setFormData(initialForm);
     setEditingId(null);
-    setImagePreview("");
-  };
-
-  const handleImageSelect = async (event) => {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-
-    if (!file) return;
-
-    setError("");
-    setSuccess("");
-    setImagePreview(URL.createObjectURL(file));
-    setImageUploading(true);
-
-    try {
-      const uploadData = new FormData();
-      uploadData.append("image", file);
-
-      const response = await api.post(
-        "/products/upload-image",
-        uploadData,
-        { headers: { "Content-Type": "multipart/form-data" } }
-      );
-
-      setFormData((previous) => ({
-        ...previous,
-        image: response.data.data.image,
-      }));
-      setSuccess("Product image uploaded.");
-    } catch (err) {
-      setImagePreview(formData.image);
-      setError(err.response?.data?.message || "Unable to upload product image.");
-    } finally {
-      setImageUploading(false);
-    }
   };
 
   const handleSubmit = async (e) => {
@@ -128,7 +85,7 @@ function AdminProducts() {
     setSuccess("");
 
     if (!formData.image) {
-      setError("Upload a product image before saving.");
+      setError("Enter a product image URL.");
       return;
     }
 
@@ -169,7 +126,6 @@ function AdminProducts() {
       stock: String(product.stock ?? ""),
       status: product.status || "active",
     });
-    setImagePreview(product.image || "");
     setError("");
     setSuccess("");
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -246,33 +202,7 @@ function AdminProducts() {
               </TextField>
             </Grid>
             <Grid size={12}>
-              <Box sx={{ display: "flex", alignItems: { xs: "stretch", sm: "center" }, gap: 2, flexWrap: "wrap" }}>
-                <Button
-                  component="label"
-                  variant="outlined"
-                  startIcon={<CloudUploadOutlined />}
-                  disabled={imageUploading || loading}
-                >
-                  {imageUploading ? "Uploading image..." : "Choose product image"}
-                  <input
-                    hidden
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    onChange={handleImageSelect}
-                  />
-                </Button>
-                <Typography variant="caption" color="text.secondary">
-                  JPG, PNG or WebP. Maximum 5 MB.
-                </Typography>
-              </Box>
-              {imagePreview && (
-                <Box
-                  component="img"
-                  src={imagePreview}
-                  alt="Product image preview"
-                  sx={{ display: "block", mt: 2, width: 180, height: 130, objectFit: "cover", borderRadius: 2, border: "1px solid", borderColor: "divider" }}
-                />
-              )}
+              <TextField fullWidth type="url" label="Product Image URL" name="image" value={formData.image} onChange={handleChange} placeholder="https://example.com/fish.jpg" required />
             </Grid>
             <Grid size={12}>
               <TextField fullWidth multiline minRows={3} label="Description" name="description" value={formData.description} onChange={handleChange} placeholder="Enter product description" />
@@ -280,10 +210,10 @@ function AdminProducts() {
           </Grid>
 
           <Box sx={{ display: "flex", gap: 1.5, mt: 2, flexWrap: "wrap" }}>
-            <Button type="submit" variant="contained" disabled={loading || imageUploading || categories.length === 0}>
-              {imageUploading ? "Uploading image..." : loading ? "Saving..." : editingId ? "Update Product" : "Create Product"}
+            <Button type="submit" variant="contained" disabled={loading || categories.length === 0}>
+              {loading ? "Saving..." : editingId ? "Update Product" : "Create Product"}
             </Button>
-            {editingId && <Button type="button" variant="outlined" onClick={resetForm} disabled={imageUploading}>Cancel Edit</Button>}
+            {editingId && <Button type="button" variant="outlined" onClick={resetForm}>Cancel Edit</Button>}
           </Box>
           {categories.length === 0 && (
             <Typography sx={{ mt: 1.5, color: "text.secondary", fontSize: 13 }}>

@@ -15,21 +15,23 @@ function Shop() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
+  const category = searchParams.get("category") || "";
+  const sort = searchParams.get("sort") || "newest";
+  const page = Math.max(1, Number(searchParams.get("page")) || 1);
+
   const [search, setSearch] = useState(
     searchParams.get("search") || ""
   );
-
-  const [category, setCategory] = useState(
-    searchParams.get("category") || ""
+  const [debouncedSearch, setDebouncedSearch] = useState(
+    searchParams.get("search") || ""
   );
 
-  const [sort, setSort] = useState(
-    searchParams.get("sort") || "newest"
-  );
-
-  const [page, setPage] = useState(
-    Number(searchParams.get("page")) || 1
-  );
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [search]);
 
   // Fetch Categories
   useEffect(() => {
@@ -66,8 +68,8 @@ function Shop() {
           sort,
         };
 
-        if (search.trim()) {
-          params.search = search.trim();
+        if (debouncedSearch.trim()) {
+          params.search = debouncedSearch.trim();
         }
 
         if (category) {
@@ -84,8 +86,8 @@ function Shop() {
         setPagination(result.pagination || {});
 
         setSearchParams({
-          ...(search.trim()
-            ? { search: search.trim() }
+          ...(debouncedSearch.trim()
+            ? { search: debouncedSearch.trim() }
             : {}),
           ...(category ? { category } : {}),
           sort,
@@ -102,32 +104,45 @@ function Shop() {
     };
 
     fetchProducts();
-  }, [search, category, sort, page, setSearchParams]);
+  }, [debouncedSearch, category, sort, page, setSearchParams]);
+
+  const updateQueryParams = (overrides = {}) => {
+    const nextSearch = overrides.search !== undefined ? overrides.search : debouncedSearch;
+    const nextCategory = overrides.category !== undefined ? overrides.category : category;
+    const nextSort = overrides.sort !== undefined ? overrides.sort : sort;
+    const nextPage = overrides.page !== undefined ? overrides.page : page;
+
+    setSearchParams({
+      ...(nextSearch.trim() ? { search: nextSearch.trim() } : {}),
+      ...(nextCategory ? { category: nextCategory } : {}),
+      sort: nextSort,
+      page: String(nextPage),
+    });
+  };
 
   // Search
   const handleSearch = (value) => {
     setSearch(value);
-    setPage(1);
+    if (page !== 1) {
+      updateQueryParams({ search: value, page: 1 });
+    }
   };
 
   // Category Filter
   const handleCategory = (value) => {
-    setCategory(value);
-    setPage(1);
+    updateQueryParams({ category: value, page: 1 });
   };
 
   // Sorting
   const handleSort = (value) => {
-    setSort(value);
-    setPage(1);
+    updateQueryParams({ sort: value, page: 1 });
   };
 
   // Clear Filters
   const clearFilters = () => {
     setSearch("");
-    setCategory("");
-    setSort("newest");
-    setPage(1);
+    setDebouncedSearch("");
+    setSearchParams({ sort: "newest", page: "1" });
   };
 
   return (
@@ -169,9 +184,9 @@ function Shop() {
             ))}
           </Grid>
           <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 2, mt: 4 }}>
-            <Button variant="outlined" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</Button>
+            <Button variant="outlined" disabled={page <= 1} onClick={() => updateQueryParams({ page: page - 1 })}>Previous</Button>
             <Typography variant="body2">Page {pagination.page || page} of {pagination.pages || 1}</Typography>
-            <Button variant="outlined" disabled={!pagination.pages || page >= pagination.pages} onClick={() => setPage((current) => current + 1)}>Next</Button>
+            <Button variant="outlined" disabled={!pagination.pages || page >= pagination.pages} onClick={() => updateQueryParams({ page: page + 1 })}>Next</Button>
           </Box>
         </>
       ) : (

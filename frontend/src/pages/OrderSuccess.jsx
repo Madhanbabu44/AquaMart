@@ -5,7 +5,15 @@ import { Avatar, Box, Button, Container, Divider, Paper, Typography } from "@mui
 function OrderSuccess() {
   const location = useLocation();
 
-  const order = location.state?.order;
+  let order = location.state?.order;
+  if (!order) {
+    try {
+      const saved = sessionStorage.getItem("aquamart_last_order");
+      order = saved ? JSON.parse(saved) : null;
+    } catch {
+      order = null;
+    }
+  }
 
   return (
     <Container maxWidth="sm" sx={{ py: { xs: 6, md: 10 } }}>

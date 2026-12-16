@@ -1,5 +1,6 @@
 import {
   createContext,
+  useCallback,
   useContext,
   useEffect,
   useState,
@@ -16,8 +17,10 @@ export function CartProvider({ children }) {
   const [cart, setCart] = useState({ items: [] });
   const [loading, setLoading] = useState(false);
 
-  const refreshCart = async () => {
-    if (!user) {
+  const userId = user?.id || user?._id;
+
+  const refreshCart = useCallback(async () => {
+    if (!userId) {
       setCart({ items: [] });
       return;
     }
@@ -36,11 +39,11 @@ export function CartProvider({ children }) {
     } finally {
       setLoading(false);
     }
-  };
+  }, [userId]);
 
   useEffect(() => {
     refreshCart();
-  }, [user?._id]);
+  }, [refreshCart]);
 
   const addToCart = async (productId, quantity = 1) => {
     const response = await api.post("/cart/items", {
@@ -79,12 +82,14 @@ export function CartProvider({ children }) {
     setCart({ items: [] });
   };
 
-  const cartCount = cart.items.reduce(
+  const items = cart?.items || [];
+
+  const cartCount = items.reduce(
     (total, item) => total + item.quantity,
     0
   );
 
-  const cartTotal = cart.items.reduce(
+  const cartTotal = items.reduce(
     (total, item) => {
       const price = Number(item.product?.price || 0);
       return total + price * item.quantity;

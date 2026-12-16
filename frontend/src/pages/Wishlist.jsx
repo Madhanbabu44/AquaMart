@@ -1,4 +1,5 @@
 
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useWishlist } from "../context/WishlistContext";
 import { FiHeart } from "react-icons/fi";
@@ -12,12 +13,15 @@ function Wishlist() {
     clearWishlist,
   } = useWishlist();
 
+  const [error, setError] = useState("");
+
   const handleRemove = async (productId) => {
+    setError("");
     try {
       await removeFromWishlist(productId);
-    } catch (error) {
-      alert(
-        error.response?.data?.message ||
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
         "Unable to remove product."
       );
     }
@@ -28,11 +32,12 @@ function Wishlist() {
       return;
     }
 
+    setError("");
     try {
       await clearWishlist();
-    } catch (error) {
-      alert(
-        error.response?.data?.message ||
+    } catch (err) {
+      setError(
+        err.response?.data?.message ||
         "Unable to clear wishlist."
       );
     }
@@ -46,6 +51,7 @@ function Wishlist() {
         <Typography sx={{ color: "primary.main", fontWeight: 800, letterSpacing: 1.8, fontSize: 10 }}>YOUR FAVOURITES</Typography>
         <Typography component="h1" sx={{ mt: 1, fontSize: { xs: 29, md: 38 }, fontWeight: 900 }}>My Wishlist</Typography>
       </Box>
+      {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
       {wishlist.length > 0 ? (
         <>
           <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2 }}>

@@ -3,6 +3,8 @@ import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import Category from "../models/Category.js";
 import Order from "../models/Order.js";
+import InventoryBatch from "../models/InventoryBatch.js";
+import InventoryTransaction from "../models/InventoryTransaction.js";
 
 import apiResponse from "../utils/apiResponse.js";
 import validator from "validator";
@@ -113,6 +115,31 @@ export const createProduct = async (req, res, next) => {
       stock,
       status: status || "active",
     });
+
+    if (stock > 0) {
+      const now = new Date();
+      const defaultExpiry = new Date(now);
+      defaultExpiry.setDate(defaultExpiry.getDate() + 7);
+
+      await InventoryBatch.create({
+        product: product._id,
+        batchNumber: `INIT-${Date.now()}`,
+        quantity: stock,
+        remainingQuantity: stock,
+        purchaseDate: now,
+        expiryDate: defaultExpiry,
+      });
+
+      await InventoryTransaction.create({
+        product: product._id,
+        type: "IN",
+        quantity: stock,
+        previousStock: 0,
+        newStock: stock,
+        reason: "Initial product stock",
+        performedBy: req.user._id,
+      });
+    }
 
     // ACTIVITY LOG
     await createActivityLog({
@@ -473,6 +500,9 @@ export const updateProduct = async (req, res, next) => {
       product.price = price;
     }
 
+    let stockDelta = 0;
+    const previousStock = product.stock;
+
     if (stock !== undefined) {
       if (
         typeof stock !== "number" ||
@@ -484,6 +514,7 @@ export const updateProduct = async (req, res, next) => {
         throw error;
       }
 
+      stockDelta = stock - previousStock;
       product.stock = stock;
     }
 
@@ -508,6 +539,55 @@ export const updateProduct = async (req, res, next) => {
     }
 
     await product.save();
+
+    if (stockDelta > 0) {
+      const now = new Date();
+      const defaultExpiry = new Date(now);
+      defaultExpiry.setDate(defaultExpiry.getDate() + 7);
+
+      await InventoryBatch.create({
+        product: product._id,
+        batchNumber: `ADJ-${Date.now()}`,
+        quantity: stockDelta,
+        remainingQuantity: stockDelta,
+        purchaseDate: now,
+        expiryDate: defaultExpiry,
+      });
+
+      await InventoryTransaction.create({
+        product: product._id,
+        type: "IN",
+        quantity: stockDelta,
+        previousStock,
+        newStock: product.stock,
+        reason: "Product stock increased via product update",
+        performedBy: req.user._id,
+      });
+    } else if (stockDelta < 0) {
+      let toDeduct = Math.abs(stockDelta);
+      const batches = await InventoryBatch.find({
+        product: product._id,
+        remainingQuantity: { $gt: 0 },
+      }).sort({ expiryDate: 1, purchaseDate: 1 });
+
+      for (const batch of batches) {
+        if (toDeduct <= 0) break;
+        const take = Math.min(toDeduct, batch.remainingQuantity);
+        batch.remainingQuantity -= take;
+        await batch.save();
+        toDeduct -= take;
+      }
+
+      await InventoryTransaction.create({
+        product: product._id,
+        type: "ADJUSTMENT",
+        quantity: Math.abs(stockDelta),
+        previousStock,
+        newStock: product.stock,
+        reason: "Product stock decreased via product update",
+        performedBy: req.user._id,
+      });
+    }
 
     // ACTIVITY LOG
     await createActivityLog({
@@ -562,6 +642,55 @@ export const deleteProduct = async (req, res, next) => {
       // Deactivate instead of hard delete
       product.status = "inactive";
       await product.save();
+
+    if (stockDelta > 0) {
+      const now = new Date();
+      const defaultExpiry = new Date(now);
+      defaultExpiry.setDate(defaultExpiry.getDate() + 7);
+
+      await InventoryBatch.create({
+        product: product._id,
+        batchNumber: `ADJ-${Date.now()}`,
+        quantity: stockDelta,
+        remainingQuantity: stockDelta,
+        purchaseDate: now,
+        expiryDate: defaultExpiry,
+      });
+
+      await InventoryTransaction.create({
+        product: product._id,
+        type: "IN",
+        quantity: stockDelta,
+        previousStock,
+        newStock: product.stock,
+        reason: "Product stock increased via product update",
+        performedBy: req.user._id,
+      });
+    } else if (stockDelta < 0) {
+      let toDeduct = Math.abs(stockDelta);
+      const batches = await InventoryBatch.find({
+        product: product._id,
+        remainingQuantity: { $gt: 0 },
+      }).sort({ expiryDate: 1, purchaseDate: 1 });
+
+      for (const batch of batches) {
+        if (toDeduct <= 0) break;
+        const take = Math.min(toDeduct, batch.remainingQuantity);
+        batch.remainingQuantity -= take;
+        await batch.save();
+        toDeduct -= take;
+      }
+
+      await InventoryTransaction.create({
+        product: product._id,
+        type: "ADJUSTMENT",
+        quantity: Math.abs(stockDelta),
+        previousStock,
+        newStock: product.stock,
+        reason: "Product stock decreased via product update",
+        performedBy: req.user._id,
+      });
+    }
 
       // ACTIVITY LOG
       await createActivityLog({

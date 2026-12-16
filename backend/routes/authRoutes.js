@@ -16,7 +16,7 @@ const router = express.Router();
 // Authentication
 router.post("/register", register);
 router.post("/login", login);
-router.post("/logout", protect, logout);
+router.post("/logout", logout);
 
 // User profile
 router.get("/me", protect, getMe);

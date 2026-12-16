@@ -91,7 +91,7 @@ function NotificationBell() {
         aria-label="Notifications"
         aria-expanded={isOpen}
         onClick={(event) => setAnchorEl(isOpen ? null : event.currentTarget)}
-        sx={{ color: "text.primary" }}
+        sx={{ color: "inherit" }}
       >
         <Badge badgeContent={unreadCount > 99 ? "99+" : unreadCount} color="error">
           <NotificationsNone />

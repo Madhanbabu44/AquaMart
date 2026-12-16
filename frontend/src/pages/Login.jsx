@@ -44,6 +44,7 @@ function Login() {
     } catch (err) {
       setError(
         err.response?.data?.message ||
+        err.message ||
         "Login failed. Please try again."
       );
     } finally {
@@ -52,7 +53,7 @@ function Login() {
   };
 
   return (
-    <Box sx={{ minHeight: "70vh", display: "grid", placeItems: "center", py: 8, bgcolor: "#edf7f3" }}>
+    <Box sx={{ minHeight: "75vh", display: "grid", placeItems: "center", py: 8, background: "linear-gradient(135deg, #0b192c 0%, #0f2942 55%, #0c4a6e 100%)" }}>
       <Container maxWidth="xs">
         <Paper elevation={0} sx={{ p: { xs: 3, sm: 4 }, border: "1px solid", borderColor: "divider", borderRadius: 4, boxShadow: 8 }}>
           <Typography component={Link} to="/" sx={{ display: "block", mb: 3, textAlign: "center", color: "primary.dark", fontSize: 24, fontWeight: 900, textDecoration: "none" }}>AquaMart</Typography>

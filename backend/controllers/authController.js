@@ -25,6 +25,13 @@ export const register = async (req, res, next) => {
     }
 
     const normalizedEmail = email.trim().toLowerCase();
+    const cleanPhone = phone == null ? "" : String(phone).trim();
+
+    if (cleanPhone && !/^[0-9]{10}$/.test(cleanPhone)) {
+      const error = new Error("Enter a valid 10-digit phone number");
+      error.statusCode = 400;
+      throw error;
+    }
 
     const existingUser = await User.findOne({
       email: normalizedEmail,
@@ -42,7 +49,7 @@ export const register = async (req, res, next) => {
       name: name.trim(),
       email: normalizedEmail,
       password: hashedPassword,
-      phone,
+      phone: cleanPhone,
       role: "customer",
     });
 
@@ -54,6 +61,7 @@ export const register = async (req, res, next) => {
       id: user._id,
       name: user.name,
       email: user.email,
+      phone: user.phone || "",
       role: user.role,
     });
 
@@ -110,6 +118,7 @@ export const login = async (req, res, next) => {
       id: user._id,
       name: user.name,
       email: user.email,
+      phone: user.phone || "",
       role: user.role,
     });
 
@@ -135,6 +144,7 @@ export const getMe = async (req, res, next) => {
       id: req.user._id,
       name: req.user.name,
       email: req.user.email,
+      phone: req.user.phone || "",
       role: req.user.role,
     });
   } catch (error) {

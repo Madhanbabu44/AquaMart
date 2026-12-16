@@ -238,7 +238,13 @@ function AdminProducts() {
                   <TableRow key={product._id} hover>
                     <TableCell>
                       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
-                        <Box component="img" src={product.image} alt={product.name} sx={{ width: 48, height: 48, borderRadius: 1.5, objectFit: "cover", bgcolor: "action.hover" }} />
+                        <Box
+                          component="img"
+                          src={product.image}
+                          alt={product.name}
+                          onError={(e) => { e.currentTarget.src = "https://placehold.co/96x96?text=Seafood"; }}
+                          sx={{ width: 48, height: 48, borderRadius: 1.5, objectFit: "cover", bgcolor: "action.hover" }}
+                        />
                         <Typography sx={{ fontWeight: 800 }}>{product.name}</Typography>
                       </Box>
                     </TableCell>

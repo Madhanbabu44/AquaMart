@@ -56,7 +56,8 @@ const NAV_SECTIONS = [
     title: "Operations",
     items: [
       { to: "/admin/orders", label: "Orders", icon: FiShoppingBag },
-      { to: "/admin/activity-logs", label: "Activity Logs", icon: FiFileText },
+      { to: "/admin/billing", label: "Billing & GST", icon: FiFileText },
+      { to: "/admin/activity-logs", label: "Activity Logs", icon: FiActivity },
     ],
   },
 ];
@@ -67,6 +68,7 @@ const ROUTE_TITLES = [
   { path: "/admin/categories", title: "Manage Categories" },
   { path: "/admin/inventory", title: "Inventory Management" },
   { path: "/admin/orders", title: "Manage Orders" },
+  { path: "/admin/billing", title: "Billing & GST Settings" },
   { path: "/admin/activity-logs", title: "Activity Logs" },
   { path: "/admin", title: "Admin Dashboard" },
 ];
@@ -96,13 +98,13 @@ function AdminLayout() {
   };
 
   const drawer = (
-    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", bgcolor: "#082f35" }}>
-      <Toolbar sx={{ px: 2.5, minHeight: "78px !important" }}>
+    <Box sx={{ height: "100%", display: "flex", flexDirection: "column", background: "linear-gradient(180deg, #0b192c 0%, #0f2942 100%)" }}>
+      <Toolbar sx={{ px: 2.5, minHeight: "78px !important", borderBottom: "1px solid rgba(255,255,255,0.06)" }}>
         <Box component={Link} to="/admin" sx={{ display: "flex", alignItems: "center", gap: 1.25, color: "white", textDecoration: "none" }}>
-          <Avatar sx={{ bgcolor: "secondary.main", color: "#082f35", fontWeight: 800 }}>AM</Avatar>
+          <Avatar sx={{ background: "linear-gradient(135deg, #0284c7, #38bdf8)", color: "white", fontWeight: 900 }}>AM</Avatar>
           <Box>
-            <Typography sx={{ fontWeight: 800, lineHeight: 1 }}>AquaMart</Typography>
-            <Typography sx={{ color: "#9fb6b1", fontSize: 8, letterSpacing: 1.5, mt: 0.6 }}>ADMIN CONSOLE</Typography>
+            <Typography sx={{ fontFamily: '"Outfit", sans-serif', fontWeight: 800, lineHeight: 1 }}>AquaMart</Typography>
+            <Typography sx={{ color: "#38bdf8", fontSize: 9, fontWeight: 700, letterSpacing: 1.5, mt: 0.6 }}>ADMIN CONSOLE</Typography>
           </Box>
         </Box>
         {isMobile && (
@@ -128,11 +130,18 @@ function AdminLayout() {
                   onClick={() => setSidebarOpen(false)}
                   sx={{
                     mb: 0.5,
-                    borderRadius: 2,
-                    color: "#bdd0cb",
+                    borderRadius: 2.5,
+                    color: "#94a3b8",
+                    transition: "all 0.2s ease",
+                    "&:hover": {
+                      bgcolor: "rgba(255,255,255,0.06)",
+                      color: "white",
+                      transform: "translateX(3px)",
+                    },
                     "&.active": {
-                      bgcolor: "#eaf6f1",
-                      color: "primary.main",
+                      background: "linear-gradient(90deg, rgba(2,132,199,0.28) 0%, rgba(56,189,248,0.12) 100%)",
+                      color: "#38bdf8",
+                      borderLeft: "3px solid #38bdf8",
                     },
                   }}
                 >
@@ -180,7 +189,13 @@ function AdminLayout() {
         <AppBar
           position="sticky"
           elevation={0}
-          sx={{ bgcolor: "rgba(255,255,255,.96)", color: "#173e3c", borderBottom: "1px solid #e2ebe7" }}
+          sx={{
+            bgcolor: "rgba(255,255,255,0.85)",
+            backdropFilter: "blur(16px)",
+            color: "text.primary",
+            borderBottom: "1px solid",
+            borderColor: "divider",
+          }}
         >
           <Toolbar sx={{ minHeight: "78px !important", px: { xs: 2, md: 4 } }}>
             {isMobile && (

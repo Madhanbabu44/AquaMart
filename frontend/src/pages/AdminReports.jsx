@@ -106,7 +106,7 @@ function AdminReports() {
         <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
           <TextField type="date" label="Start Date" value={startDate} onChange={(e) => setStartDate(e.target.value)} InputLabelProps={{ shrink: true }} />
           <TextField type="date" label="End Date" value={endDate} onChange={(e) => setEndDate(e.target.value)} InputLabelProps={{ shrink: true }} />
-          <Button variant="contained" onClick={fetchReport}>Apply Filter</Button>
+          <Button variant="contained" onClick={fetchReport}>Refresh</Button>
           <Button variant="outlined" onClick={() => { setStartDate(""); setEndDate(""); }}>Reset</Button>
         </Box>
       </Paper>

@@ -4,7 +4,7 @@ import "./config/env.js";
 import express from "express";
 import cors from "cors";
 import cookieParser from "cookie-parser";
-
+import invoiceSettingRoutes from "./routes/invoiceSettingRoutes.js";
 import connectDB from "./config/db.js";
 import wishlistRoutes from "./routes/wishlistRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
@@ -19,6 +19,7 @@ import errorMiddleware from "./middleware/errorMiddleware.js";
 import reportRoutes from "./routes/reportRoutes.js";
 import notificationRoutes from "./routes/notificationRoutes.js";
 import activityLogRoutes from "./routes/activityLogRoutes.js";
+import inventoryRoutes from "./routes/inventoryRoutes.js";
 const app = express();
 
 // Middleware
@@ -54,6 +55,8 @@ app.use("/api/addresses", addressRoutes);
 app.use("/api/reports", reportRoutes);
 app.use("/api/notifications", notificationRoutes);
 app.use("/api/activity-logs", activityLogRoutes);
+app.use("/api/inventory", inventoryRoutes);
+app.use("/api/invoice-settings", invoiceSettingRoutes);
 // 404 Handler
 app.use((req, res, next) => {
   const error = new Error(`Route not found: ${req.originalUrl}`);

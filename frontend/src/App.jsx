@@ -5,7 +5,7 @@ import Navbar from "./components/Navbar";
 import Footer from "./components/Footer";
 import ProtectedRoute from "./components/ProtectedRoute";
 import AdminRoute from "./components/AdminRoute";
-
+import AdminBilling from "./pages/AdminBilling";
 import Home from "./pages/Home";
 import Shop from "./pages/Shop";
 import ProductDetails from "./pages/ProductDetails";
@@ -49,6 +49,10 @@ function App() {
             <Route path="/admin/reports" element={<AdminReports />} />
             <Route path="/admin/activity-logs" element={<AdminActivityLogs />} />
             <Route path="/admin/activity-logs/:id" element={<ActivityLogDetails />} />
+            <Route
+  path="/admin/billing"
+  element={<AdminBilling />}
+/>
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

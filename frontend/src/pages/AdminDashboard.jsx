@@ -106,17 +106,40 @@ function AdminDashboard() {
 
       {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
 
-      <Grid container spacing={2}>
+      <Grid container spacing={2.5}>
         {cards.map((card) => (
           <Grid size={{ xs: 12, sm: 6, md: 4 }} key={card.title}>
-            <Paper elevation={0} sx={{ p: 2.5, height: "100%", border: "1px solid", borderColor: card.warning ? "#f1c27d" : "divider", bgcolor: card.warning ? "#fffaf2" : "white", borderRadius: 3 }}>
+            <Paper
+              elevation={0}
+              sx={{
+                p: 2.5,
+                height: "100%",
+                border: "1px solid",
+                borderColor: card.warning ? "secondary.light" : "divider",
+                bgcolor: card.warning ? "#fff7ed" : "white",
+                borderRadius: 4,
+                boxShadow: "0 4px 18px rgba(15, 23, 42, 0.04)",
+                transition: "transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease",
+                "&:hover": {
+                  transform: "translateY(-4px)",
+                  boxShadow: "0 16px 30px -10px rgba(2, 132, 199, 0.16)",
+                },
+              }}
+            >
               <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                 <Typography sx={{ color: "text.secondary", fontSize: 13, fontWeight: 700 }}>{card.title}</Typography>
-                <Avatar sx={{ bgcolor: card.warning ? "#fff0d7" : "#e8f4f1", color: card.warning ? "warning.main" : "primary.main", width: 42, height: 42 }}>
+                <Avatar
+                  sx={{
+                    bgcolor: card.warning ? "rgba(249, 115, 22, 0.14)" : "rgba(2, 132, 199, 0.12)",
+                    color: card.warning ? "secondary.main" : "primary.main",
+                    width: 44,
+                    height: 44,
+                  }}
+                >
                   <card.icon />
                 </Avatar>
               </Box>
-              <Typography sx={{ mt: 1.5, fontSize: 28, fontWeight: 900, overflowWrap: "anywhere" }}>{card.value}</Typography>
+              <Typography sx={{ mt: 1.5, fontFamily: '"Outfit", sans-serif', fontSize: 30, fontWeight: 900, overflowWrap: "anywhere" }}>{card.value}</Typography>
               <Typography sx={{ mt: 0.5, color: "text.secondary", fontSize: 12 }}>{card.subtitle}</Typography>
               {card.link && <Button component={Link} to={card.link} size="small" endIcon={<ArrowForward />} sx={{ mt: 1.5, px: 0 }}>View details</Button>}
             </Paper>
@@ -124,7 +147,7 @@ function AdminDashboard() {
         ))}
       </Grid>
 
-      <Paper elevation={0} sx={{ mt: 3, p: { xs: 2, md: 3 }, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+      <Paper elevation={0} sx={{ mt: 3, p: { xs: 2, md: 3 }, border: "1px solid", borderColor: "divider", borderRadius: 4, boxShadow: "0 4px 18px rgba(15, 23, 42, 0.04)" }}>
         <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
           <Box>
             <Typography sx={{ fontWeight: 900, fontSize: 18 }}>Recent Orders</Typography>
@@ -140,7 +163,7 @@ function AdminDashboard() {
               <TableHead>
                 <TableRow>
                   {["Order ID", "Customer", "Date", "Amount", "Payment", "Status"].map((head) => (
-                    <TableCell key={head} sx={{ fontWeight: 800, bgcolor: "#f7faf8" }}>{head}</TableCell>
+                    <TableCell key={head} sx={{ fontWeight: 800, bgcolor: "#f8fafc" }}>{head}</TableCell>
                   ))}
                 </TableRow>
               </TableHead>

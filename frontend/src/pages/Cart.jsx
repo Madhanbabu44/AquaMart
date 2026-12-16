@@ -61,7 +61,13 @@ function Cart() {
                 if (!product) return null;
                 return (
                   <Paper key={product._id} elevation={0} sx={{ p: 2, display: "flex", alignItems: "center", gap: 2, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
-                    <Box component="img" src={product.image} alt={product.name} sx={{ width: { xs: 88, sm: 120 }, height: { xs: 88, sm: 110 }, borderRadius: 2, objectFit: "cover" }} />
+                    <Box
+                      component="img"
+                      src={product.image}
+                      alt={product.name}
+                      onError={(e) => { e.currentTarget.src = "https://placehold.co/240x220?text=Fresh+Seafood"; }}
+                      sx={{ width: { xs: 88, sm: 120 }, height: { xs: 88, sm: 110 }, borderRadius: 2, objectFit: "cover" }}
+                    />
                     <Box sx={{ flex: 1, minWidth: 0 }}>
                       <Typography fontWeight={800}>{product.name}</Typography>
                       <Typography sx={{ mt: 0.5, color: "primary.main", fontWeight: 800 }}>₹{Number(product.price).toFixed(2)} / {product.unit}</Typography>

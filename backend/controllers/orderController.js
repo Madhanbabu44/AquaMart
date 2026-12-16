@@ -1,11 +1,12 @@
-
+﻿
 import mongoose from "mongoose";
 import { randomBytes } from "crypto";
 
 import Cart from "../models/Cart.js";
 import Product from "../models/Product.js";
 import Order from "../models/Order.js";
-
+import InventoryBatch from "../models/InventoryBatch.js";
+import InvoiceSetting from "../models/InvoiceSetting.js";
 import createActivityLog from "../utils/createActivityLog.js";
 
 import {
@@ -14,17 +15,180 @@ import {
 } from "../utils/createNotification.js";
 
 // ==========================================
-// GENERATE UNIQUE ORDER REFERENCE
+// HELPERS
 // ==========================================
+
 const createOrderReference = () => {
   return `AM-${Date.now()}-${randomBytes(3)
     .toString("hex")
     .toUpperCase()}`;
 };
 
+const getStartOfToday = () => {
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return today;
+};
+
+const roundAmount = (amount) => {
+  return Math.round((amount + Number.EPSILON) * 100) / 100;
+};
+
+// Unique invoice number using prefix, timestamp and random suffix.
+const createInvoiceNumber = (prefix = "AM") => {
+  const date = new Date();
+  const datePart = [
+    date.getFullYear(),
+    String(date.getMonth() + 1).padStart(2, "0"),
+    String(date.getDate()).padStart(2, "0"),
+  ].join("");
+
+  const randomPart = randomBytes(3)
+    .toString("hex")
+    .toUpperCase();
+
+  return `${prefix}-${datePart}-${randomPart}`;
+};
+
+// Pushes every successful deduction into the shared array.
+// This allows rollback even if a later batch allocation fails.
+const allocateBatches = async (
+  productId,
+  quantity,
+  allocationLog
+) => {
+  let remaining = quantity;
+  const allocations = [];
+
+  while (remaining > 0) {
+    const batch = await InventoryBatch.findOne({
+      product: productId,
+      remainingQuantity: { $gt: 0 },
+      expiryDate: { $gte: getStartOfToday() },
+    }).sort({
+      expiryDate: 1,
+      purchaseDate: 1,
+    });
+
+    if (!batch) {
+      const error = new Error(
+        "Insufficient non-expired stock. Please update inventory."
+      );
+      error.statusCode = 400;
+      throw error;
+    }
+
+    const takeQuantity = Math.min(
+      remaining,
+      batch.remainingQuantity
+    );
+
+    const updatedBatch = await InventoryBatch.findOneAndUpdate(
+      {
+        _id: batch._id,
+        remainingQuantity: { $gte: takeQuantity },
+      },
+      {
+        $inc: {
+          remainingQuantity: -takeQuantity,
+        },
+      },
+      {
+        new: true,
+      }
+    );
+
+    if (!updatedBatch) {
+      continue;
+    }
+
+    const allocation = {
+      batch: batch._id,
+      batchNumber: batch.batchNumber,
+      quantity: takeQuantity,
+      expiryDate: batch.expiryDate,
+    };
+
+    allocations.push(allocation);
+    allocationLog.push(allocation);
+
+    remaining -= takeQuantity;
+  }
+
+  return allocations;
+};
+
+const restoreBatchAllocations = async (allocations) => {
+  for (const allocation of allocations) {
+    await InventoryBatch.updateOne(
+      { _id: allocation.batch },
+      {
+        $inc: {
+          remainingQuantity: allocation.quantity,
+        },
+      }
+    );
+  }
+};
+
+// Get current invoice settings.
+// Create default settings if they do not exist.
+const getCurrentInvoiceSettings = async () => {
+  let settings = await InvoiceSetting.findOne();
+
+  if (!settings) {
+    settings = await InvoiceSetting.create({});
+  }
+
+  return settings;
+};
+
+// Calculate invoice values on the backend.
+// Never trust GST percentage or totals sent by the frontend.
+const calculateInvoice = (subtotal, invoiceType, settings) => {
+  const taxableAmount = roundAmount(subtotal);
+
+  let gstPercentage = 0;
+  let gstAmount = 0;
+
+  if (invoiceType === "GST") {
+    if (!settings.isGstEnabled) {
+      throw new Error(
+        "GST invoices are currently disabled by the administrator."
+      );
+    }
+
+    gstPercentage = Number(settings.gstPercentage) || 0;
+
+    gstAmount = roundAmount(
+      (taxableAmount * gstPercentage) / 100
+    );
+  }
+
+  const totalAmount = roundAmount(
+    taxableAmount + gstAmount
+  );
+
+  return {
+    invoiceNumber: createInvoiceNumber(
+      settings.invoicePrefix || "AM"
+    ),
+    invoiceType,
+    businessName: settings.businessName,
+    businessAddress: settings.businessAddress,
+    gstin: invoiceType === "GST" ? settings.gstin : "",
+    taxableAmount,
+    gstPercentage,
+    gstAmount,
+    totalAmount,
+    generatedAt: new Date(),
+  };
+};
+
 // ==========================================
-// CUSTOMER: CHECKOUT AND CREATE ORDER
+// CUSTOMER: CHECKOUT
 // ==========================================
+
 export const checkout = async (req, res) => {
   const requiredFields = [
     "fullName",
@@ -37,7 +201,6 @@ export const checkout = async (req, res) => {
 
   const address = req.body.deliveryAddress;
 
-  // Validate delivery address
   if (!address || typeof address !== "object") {
     return res.status(400).json({
       success: false,
@@ -71,7 +234,6 @@ export const checkout = async (req, res) => {
     });
   }
 
-  // Validate payment method
   const paymentMethod = req.body.paymentMethod || "Online";
 
   if (!["Online", "COD"].includes(paymentMethod)) {
@@ -81,12 +243,27 @@ export const checkout = async (req, res) => {
     });
   }
 
+  // GST selection from customer.
+  // Default WITHOUT_GST keeps compatibility with older frontend versions.
+  const invoiceType = req.body.invoiceType || "WITHOUT_GST";
+
+  if (!["GST", "WITHOUT_GST"].includes(invoiceType)) {
+    return res.status(400).json({
+      success: false,
+      message: "Invalid invoice type. Choose GST or WITHOUT_GST.",
+    });
+  }
+
   const userId = req.user._id;
+
+  const completedAllocations = [];
   const updatedProducts = [];
+
   let createdOrder = null;
+  let cart = null;
 
   try {
-    const cart = await Cart.findOne({
+    cart = await Cart.findOne({
       user: userId,
     }).populate("items.product");
 
@@ -97,28 +274,38 @@ export const checkout = async (req, res) => {
       });
     }
 
-    let totalAmount = 0;
+    // Load admin-controlled invoice settings.
+    const invoiceSettings = await getCurrentInvoiceSettings();
+
+    let subtotal = 0;
     const orderItems = [];
 
-    // Validate products and calculate prices from database
+    // Validate products and calculate server-side subtotal.
     for (const item of cart.items) {
       const product = item.product;
 
       if (!product || product.status !== "active") {
-        throw new Error(
+        const error = new Error(
           "One or more products are unavailable."
         );
+        error.statusCode = 400;
+        throw error;
       }
 
-      if (item.quantity > product.stock) {
-        throw new Error(
-          `${product.name} has only ${product.stock} ${product.unit} available.`
-        );
+      if (
+        !Number.isInteger(item.quantity) ||
+        item.quantity <= 0
+      ) {
+        const error = new Error("Invalid product quantity in cart.");
+        error.statusCode = 400;
+        throw error;
       }
 
-      const subtotal = product.price * item.quantity;
+      const itemSubtotal = roundAmount(
+        product.price * item.quantity
+      );
 
-      totalAmount += subtotal;
+      subtotal = roundAmount(subtotal + itemSubtotal);
 
       orderItems.push({
         product: product._id,
@@ -127,18 +314,35 @@ export const checkout = async (req, res) => {
         unit: product.unit,
         price: product.price,
         quantity: item.quantity,
-        subtotal,
+        subtotal: itemSubtotal,
+        batchAllocations: [],
       });
     }
 
-    // Reduce stock atomically for each product
-    for (const item of cart.items) {
+    // Calculate GST and final amount using backend settings.
+    const invoice = calculateInvoice(
+      subtotal,
+      invoiceType,
+      invoiceSettings
+    );
+
+    // Allocate stock from earliest-expiring batches first.
+    for (let index = 0; index < cart.items.length; index++) {
+      const item = cart.items[index];
       const product = item.product;
 
-      const updated = await Product.findOneAndUpdate(
+      const allocations = await allocateBatches(
+        product._id,
+        item.quantity,
+        completedAllocations
+      );
+
+      orderItems[index].batchAllocations = allocations;
+
+      // Keep Product.stock synchronized with remaining physical stock.
+      const updatedProduct = await Product.findOneAndUpdate(
         {
           _id: product._id,
-          status: "active",
           stock: { $gte: item.quantity },
         },
         {
@@ -151,10 +355,12 @@ export const checkout = async (req, res) => {
         }
       );
 
-      if (!updated) {
-        throw new Error(
-          `${product.name} is no longer available in the requested quantity.`
+      if (!updatedProduct) {
+        const error = new Error(
+          `${product.name} stock is inconsistent. Please contact the administrator.`
         );
+        error.statusCode = 400;
+        throw error;
       }
 
       updatedProducts.push({
@@ -163,7 +369,6 @@ export const checkout = async (req, res) => {
       });
     }
 
-    // Create order
     createdOrder = await Order.create({
       orderReference: createOrderReference(),
       user: userId,
@@ -173,28 +378,26 @@ export const checkout = async (req, res) => {
         fullName: address.fullName.trim(),
         phone: address.phone.trim(),
         addressLine: address.addressLine.trim(),
+        landmark: address.landmark?.trim() || "",
         city: address.city.trim(),
         state: address.state.trim(),
         pincode: address.pincode.trim(),
       },
 
-      totalAmount,
+      // Final amount includes GST when GST is selected.
+      totalAmount: invoice.totalAmount,
+
+      // Save an immutable invoice snapshot inside the order.
+      invoice,
 
       orderStatus: "Pending",
-
       paymentMethod,
-
-      // Online and COD both start as Pending.
-      // Online becomes Paid only after successful verification.
-      // COD becomes Paid after payment is collected on delivery.
       paymentStatus: "Pending",
     });
 
-    // Clear cart only after order creation succeeds
     cart.items = [];
     await cart.save();
 
-    // Notify all admins about the new order
     await notifyAllAdmins({
       title: "New Order Received",
       message: `A new ${paymentMethod} order ${createdOrder.orderReference} has been placed.`,
@@ -213,7 +416,6 @@ export const checkout = async (req, res) => {
       },
     });
   } catch (error) {
-    // If order was created but cart clearing failed, remove that order
     if (createdOrder) {
       await Order.deleteOne({
         _id: createdOrder._id,
@@ -225,20 +427,24 @@ export const checkout = async (req, res) => {
       });
     }
 
-    // Restore stock if checkout failed after stock reduction
+    // Restore deducted batch quantities.
+    try {
+      await restoreBatchAllocations(completedAllocations);
+    } catch (restoreError) {
+      console.error(
+        "Batch stock restoration failed:",
+        restoreError.message
+      );
+    }
+
+    // Restore Product.stock for successful product deductions.
     for (const item of updatedProducts) {
       await Product.updateOne(
-        {
-          _id: item.productId,
-        },
-        {
-          $inc: {
-            stock: item.quantity,
-          },
-        }
+        { _id: item.productId },
+        { $inc: { stock: item.quantity } }
       ).catch((stockError) => {
         console.error(
-          "Stock restoration failed:",
+          "Product stock restoration failed:",
           stockError.message
         );
       });
@@ -258,16 +464,21 @@ export const checkout = async (req, res) => {
       });
     }
 
-    return res.status(400).json({
-      success: false,
-      message: error.message || "Unable to place order.",
-    });
+    if (error.statusCode) {
+      return res.status(error.statusCode).json({
+        success: false,
+        message: error.message || "Unable to place order.",
+      });
+    }
+
+    return next(error);
   }
 };
 
 // ==========================================
 // CUSTOMER: GET MY ORDERS
 // ==========================================
+
 export const getMyOrders = async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
@@ -280,16 +491,12 @@ export const getMyOrders = async (req, res, next) => {
     const skip = (page - 1) * limit;
 
     const [orders, total] = await Promise.all([
-      Order.find({
-        user: req.user._id,
-      })
+      Order.find({ user: req.user._id })
         .sort({ createdAt: -1 })
         .skip(skip)
         .limit(limit),
 
-      Order.countDocuments({
-        user: req.user._id,
-      }),
+      Order.countDocuments({ user: req.user._id }),
     ]);
 
     return res.status(200).json({
@@ -312,6 +519,7 @@ export const getMyOrders = async (req, res, next) => {
 // ==========================================
 // CUSTOMER: GET SINGLE ORDER
 // ==========================================
+
 export const getMyOrderById = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -335,9 +543,7 @@ export const getMyOrderById = async (req, res, next) => {
 
     return res.status(200).json({
       success: true,
-      data: {
-        order,
-      },
+      data: { order },
     });
   } catch (error) {
     next(error);
@@ -347,6 +553,7 @@ export const getMyOrderById = async (req, res, next) => {
 // ==========================================
 // CUSTOMER: CANCEL ORDER
 // ==========================================
+
 export const cancelMyOrder = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -384,19 +591,34 @@ export const cancelMyOrder = async (req, res, next) => {
       });
     }
 
-    // Restore product stock
     try {
       for (const item of order.items) {
-        await Product.updateOne(
-          {
-            _id: item.product,
-          },
-          {
-            $inc: {
-              stock: item.quantity,
-            },
+        // New orders restore the exact batches used.
+        if (item.batchAllocations?.length > 0) {
+          for (const allocation of item.batchAllocations) {
+            await InventoryBatch.updateOne(
+              { _id: allocation.batch },
+              {
+                $inc: {
+                  remainingQuantity: allocation.quantity,
+                },
+              }
+            );
           }
-        );
+        } else {
+          // Compatibility for orders placed before batch management.
+          await Product.updateOne(
+            { _id: item.product },
+            { $inc: { stock: item.quantity } }
+          );
+        }
+
+        if (item.batchAllocations?.length > 0) {
+          await Product.updateOne(
+            { _id: item.product },
+            { $inc: { stock: item.quantity } }
+          );
+        }
       }
     } catch (stockError) {
       console.error(
@@ -411,7 +633,6 @@ export const cancelMyOrder = async (req, res, next) => {
       });
     }
 
-    // Notify customer
     await createNotification({
       userId: order.user,
       title: "Order Cancelled",
@@ -423,9 +644,7 @@ export const cancelMyOrder = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Order cancelled successfully.",
-      data: {
-        order,
-      },
+      data: { order },
     });
   } catch (error) {
     next(error);
@@ -435,6 +654,7 @@ export const cancelMyOrder = async (req, res, next) => {
 // ==========================================
 // ADMIN: GET ALL ORDERS
 // ==========================================
+
 export const getAllOrders = async (req, res, next) => {
   try {
     const page = Math.max(1, Number(req.query.page) || 1);
@@ -445,7 +665,6 @@ export const getAllOrders = async (req, res, next) => {
     );
 
     const skip = (page - 1) * limit;
-
     const filter = {};
 
     if (req.query.status) {
@@ -509,6 +728,7 @@ export const getAllOrders = async (req, res, next) => {
 // ==========================================
 // ADMIN: UPDATE ORDER STATUS
 // ==========================================
+
 export const updateOrderStatus = async (req, res, next) => {
   try {
     if (!mongoose.isValidObjectId(req.params.id)) {
@@ -557,8 +777,6 @@ export const updateOrderStatus = async (req, res, next) => {
       });
     }
 
-    // Online orders must be paid before processing.
-    // COD orders can proceed without advance payment.
     if (
       order.paymentMethod === "Online" &&
       orderStatus === "Processing" &&
@@ -573,7 +791,6 @@ export const updateOrderStatus = async (req, res, next) => {
     order.orderStatus = orderStatus;
     await order.save();
 
-    // Record admin activity
     await createActivityLog({
       userId: req.user._id,
       action: "ORDER_STATUS_UPDATED",
@@ -584,7 +801,6 @@ export const updateOrderStatus = async (req, res, next) => {
       ipAddress: req.ip,
     });
 
-    // Notify customer about order status update
     await createNotification({
       userId: order.user,
       title: "Order Status Updated",
@@ -596,14 +812,16 @@ export const updateOrderStatus = async (req, res, next) => {
     return res.status(200).json({
       success: true,
       message: "Order status updated successfully.",
-      data: {
-        order,
-      },
+      data: { order },
     });
   } catch (error) {
     next(error);
   }
 };
+
+// ==========================================
+// ADMIN: COLLECT COD PAYMENT
+// ==========================================
 
 export const collectCodPayment = async (req, res, next) => {
   try {
@@ -614,7 +832,6 @@ export const collectCodPayment = async (req, res, next) => {
       });
     }
 
-    // Only delivered COD orders with pending payment can be collected.
     const order = await Order.findOneAndUpdate(
       {
         _id: req.params.id,

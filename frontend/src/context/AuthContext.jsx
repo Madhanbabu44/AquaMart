@@ -24,7 +24,7 @@ export function AuthProvider({ children }) {
         response.data?.data;
 
       setUser(userData || null);
-    } catch (error) {
+    } catch {
       setUser(null);
     } finally {
       setLoading(false);
@@ -58,7 +58,8 @@ export function AuthProvider({ children }) {
       throw new Error(
         error.response?.data?.message ||
         error.message ||
-        "Login failed."
+        "Login failed.",
+        { cause: error }
       );
     }
   };
@@ -82,7 +83,8 @@ export function AuthProvider({ children }) {
       throw new Error(
         error.response?.data?.message ||
         error.message ||
-        "Registration failed."
+        "Registration failed.",
+        { cause: error }
       );
     }
   };

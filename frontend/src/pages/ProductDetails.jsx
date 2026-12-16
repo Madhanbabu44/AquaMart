@@ -109,7 +109,13 @@ function ProductDetails() {
       <Grid container spacing={5} alignItems="center">
         <Grid size={{ xs: 12, md: 6 }}>
           <Paper elevation={0} sx={{ overflow: "hidden", borderRadius: 4, border: "1px solid", borderColor: "divider" }}>
-            <Box component="img" src={product.image} alt={product.name} sx={{ width: "100%", height: { xs: 320, md: 470 }, objectFit: "cover" }} />
+            <Box
+              component="img"
+              src={product.image}
+              alt={product.name}
+              onError={(e) => { e.currentTarget.src = "https://placehold.co/600x470?text=Fresh+Seafood"; }}
+              sx={{ width: "100%", height: { xs: 320, md: 470 }, objectFit: "cover" }}
+            />
           </Paper>
         </Grid>
         <Grid size={{ xs: 12, md: 6 }}>

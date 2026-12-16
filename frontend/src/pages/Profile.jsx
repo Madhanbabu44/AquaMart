@@ -5,7 +5,7 @@ import { useAuth } from "../context/AuthContext";
 import api from "../services/api";
 
 function Profile() {
-  const { user, refreshUser } = useAuth();
+  const { user, updateUser } = useAuth();
   const navigate = useNavigate();
   const [formData, setFormData] = useState({ name: "", phone: "" });
   const [loading, setLoading] = useState(true);
@@ -16,8 +16,8 @@ function Profile() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const response = await api.get("/auth/profile");
-        const profile = response.data.data.user;
+        const response = await api.get("/auth/me");
+        const profile = response.data.data;
         setFormData({ name: profile.name || "", phone: profile.phone || "" });
       } catch (err) {
         setError(err.response?.data?.message || "Unable to load profile.");
@@ -36,9 +36,11 @@ function Profile() {
     setSuccess("");
     try {
       setSaving(true);
-      const response = await api.put("/auth/profile", formData);
+      const response = await api.patch("/auth/me", formData);
       setSuccess("Profile updated successfully!");
-      if (refreshUser) await refreshUser(response.data.data.user);
+      if (updateUser && response.data?.data?.user) {
+        updateUser(response.data.data.user);
+      }
     } catch (err) {
       setError(err.response?.data?.message || "Unable to update profile.");
     } finally {

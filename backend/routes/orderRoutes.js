@@ -11,6 +11,8 @@ import {
   collectCodPayment,
 } from "../controllers/orderController.js";
 
+import { downloadInvoice } from "../controllers/invoiceController.js";
+
 import {
   protect,
   adminOnly,
@@ -24,14 +26,19 @@ router.get("/my-orders", protect, getMyOrders);
 router.get("/my-orders/:id", protect, getMyOrderById);
 router.patch("/my-orders/:id/cancel", protect, cancelMyOrder);
 
+// Invoice download - Customer or Admin
+router.get("/my-orders/:id/invoice", protect, downloadInvoice);
+
 // Admin routes
 router.get("/admin/all", protect, adminOnly, getAllOrders);
+
 router.patch(
   "/admin/:id/status",
   protect,
   adminOnly,
   updateOrderStatus
 );
+
 router.patch(
   "/admin/:id/collect-cod",
   protect,

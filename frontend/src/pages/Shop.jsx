@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
 
 import api from "../services/api";
 import ProductCard from "../components/ProductCard";
+import { Box, Button, Container, Grid, MenuItem, TextField, Typography } from "@mui/material";
 
 function Shop() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -130,150 +131,57 @@ function Shop() {
   };
 
   return (
-    <main className="shop-page container">
+    <Container maxWidth="xl" component="main" sx={{ py: { xs: 5, md: 8 }, minHeight: "70vh" }}>
+      <Box sx={{ textAlign: "center", mb: 4 }}>
+        <Typography sx={{ color: "#bc7042", fontWeight: 800, letterSpacing: 2, fontSize: 10 }}>OUR SEAFOOD COLLECTION</Typography>
+        <Typography component="h1" sx={{ mt: 1, fontSize: { xs: 29, md: 42 }, fontWeight: 900 }}>Shop Fresh Seafood</Typography>
+        <Typography sx={{ mt: 1, color: "text.secondary" }}>Explore our collection of quality seafood products.</Typography>
+      </Box>
 
-      {/* Heading */}
-      <div className="shop-heading">
-        <span className="eyebrow">
-          OUR SEAFOOD COLLECTION
-        </span>
+      <Box sx={{ display: "grid", gridTemplateColumns: { xs: "1fr", md: "1.5fr 1fr 1fr" }, gap: 1.5, mb: 3, p: 1.25, bgcolor: "white", border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+        <TextField type="search" fullWidth placeholder="Search fish and seafood..." value={search} onChange={(e) => handleSearch(e.target.value)} />
+        <TextField select fullWidth value={category} onChange={(e) => handleCategory(e.target.value)}>
+          <MenuItem value="">All Categories</MenuItem>
+          {categories.map((item) => <MenuItem value={item._id} key={item._id}>{item.name}</MenuItem>)}
+        </TextField>
+        <TextField select fullWidth value={sort} onChange={(e) => handleSort(e.target.value)}>
+          <MenuItem value="newest">Newest First</MenuItem>
+          <MenuItem value="oldest">Oldest First</MenuItem>
+          <MenuItem value="price_low">Price: Low to High</MenuItem>
+          <MenuItem value="price_high">Price: High to Low</MenuItem>
+          <MenuItem value="name_asc">Name: A to Z</MenuItem>
+          <MenuItem value="name_desc">Name: Z to A</MenuItem>
+        </TextField>
+      </Box>
 
-        <h1>Shop Fresh Seafood</h1>
-
-        <p>
-          Explore our collection of quality seafood products.
-        </p>
-      </div>
-
-      {/* Search and Filters */}
-      <div className="shop-toolbar">
-
-        <input
-          type="search"
-          placeholder="Search fish and seafood..."
-          value={search}
-          onChange={(e) =>
-            handleSearch(e.target.value)
-          }
-        />
-
-        <select
-          value={category}
-          onChange={(e) =>
-            handleCategory(e.target.value)
-          }
-        >
-          <option value="">All Categories</option>
-
-          {categories.map((item) => (
-            <option
-              value={item._id}
-              key={item._id}
-            >
-              {item.name}
-            </option>
-          ))}
-        </select>
-
-        <select
-          value={sort}
-          onChange={(e) =>
-            handleSort(e.target.value)
-          }
-        >
-          <option value="newest">Newest First</option>
-          <option value="oldest">Oldest First</option>
-          <option value="price_low">
-            Price: Low to High
-          </option>
-          <option value="price_high">
-            Price: High to Low
-          </option>
-          <option value="name_asc">Name: A to Z</option>
-          <option value="name_desc">Name: Z to A</option>
-        </select>
-
-      </div>
-
-      {/* Product Results */}
       {loading ? (
-        <p className="message">
-          Loading products...
-        </p>
+        <Typography align="center" sx={{ py: 6 }}>Loading products...</Typography>
       ) : error ? (
-        <p className="error-message">
-          {error}
-        </p>
+        <Typography align="center" color="error" sx={{ py: 6 }}>{error}</Typography>
       ) : products.length > 0 ? (
         <>
-
-          <p className="result-count">
-            Showing {products.length} products
-          </p>
-
-          {/* Product Cards */}
-          <div className="product-grid">
+          <Typography sx={{ mb: 2, color: "text.secondary", fontSize: 13 }}>Showing {products.length} products</Typography>
+          <Grid container spacing={2}>
             {products.map((product) => (
-              <ProductCard
-                key={product._id}
-                product={product}
-              />
+              <Grid size={{ xs: 6, sm: 4, md: 3 }} key={product._id}>
+                <ProductCard product={product} />
+              </Grid>
             ))}
-          </div>
-
-          {/* Pagination */}
-          <div className="pagination">
-
-            <button
-              disabled={page <= 1}
-              onClick={() =>
-                setPage((current) => current - 1)
-              }
-            >
-              ← Previous
-            </button>
-
-            <span>
-              Page {pagination.page || page} of{" "}
-              {pagination.pages || 1}
-            </span>
-
-            <button
-              disabled={
-                !pagination.pages ||
-                page >= pagination.pages
-              }
-              onClick={() =>
-                setPage((current) => current + 1)
-              }
-            >
-              Next →
-            </button>
-
-          </div>
-
+          </Grid>
+          <Box sx={{ display: "flex", justifyContent: "center", alignItems: "center", gap: 2, mt: 4 }}>
+            <Button variant="outlined" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</Button>
+            <Typography variant="body2">Page {pagination.page || page} of {pagination.pages || 1}</Typography>
+            <Button variant="outlined" disabled={!pagination.pages || page >= pagination.pages} onClick={() => setPage((current) => current + 1)}>Next</Button>
+          </Box>
         </>
       ) : (
-
-        /* Empty State */
-        <div className="empty-state">
-          <h3>No products found</h3>
-
-          <p>
-            Try changing your search or category filter.
-          </p>
-
-          <button
-            className="btn btn-primary"
-            onClick={clearFilters}
-          >
-            Clear Filters
-          </button>
-        </div>
-
+        <Box sx={{ textAlign: "center", py: 8 }}>
+          <Typography variant="h6" fontWeight={800}>No products found</Typography>
+          <Typography sx={{ mt: 1, mb: 3, color: "text.secondary" }}>Try changing your search or category filter.</Typography>
+          <Button variant="contained" onClick={clearFilters}>Clear Filters</Button>
+        </Box>
       )}
-
-    </main>
+    </Container>
   );
 }
 

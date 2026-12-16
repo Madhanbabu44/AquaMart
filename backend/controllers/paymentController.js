@@ -21,7 +21,6 @@ export const createPaymentOrder = async (req, res, next) => {
       });
     }
 
-    // Find customer's order
     const order = await Order.findOne({
       _id: orderId,
       user: req.user._id,
@@ -31,6 +30,14 @@ export const createPaymentOrder = async (req, res, next) => {
       return res.status(404).json({
         success: false,
         message: "Order not found.",
+      });
+    }
+
+    // COD orders must not use Razorpay.
+    if (order.paymentMethod === "COD") {
+      return res.status(400).json({
+        success: false,
+        message: "This order uses Cash on Delivery.",
       });
     }
 
@@ -58,7 +65,7 @@ export const createPaymentOrder = async (req, res, next) => {
       });
     }
 
-    // Reuse existing unpaid Razorpay order when available
+    // Reuse existing unpaid Razorpay order when available.
     let payment = await Payment.findOne({
       order: order._id,
       user: req.user._id,
@@ -66,7 +73,6 @@ export const createPaymentOrder = async (req, res, next) => {
     }).sort({ createdAt: -1 });
 
     if (!payment) {
-      // Convert rupees to paise
       const amountInPaise = Math.round(order.totalAmount * 100);
 
       const razorpayOrder = await razorpay.orders.create({
@@ -129,7 +135,6 @@ export const verifyPayment = async (req, res, next) => {
       });
     }
 
-    // Find payment belonging to this customer
     const payment = await Payment.findOne({
       razorpayOrderId: razorpay_order_id,
       user: req.user._id,
@@ -154,7 +159,15 @@ export const verifyPayment = async (req, res, next) => {
       });
     }
 
-    // Idempotency: do not process an already-paid order again
+    // COD orders must never be verified through Razorpay.
+    if (order.paymentMethod === "COD") {
+      return res.status(400).json({
+        success: false,
+        message: "This order uses Cash on Delivery.",
+      });
+    }
+
+    // Idempotency
     if (
       payment.status === "successful" &&
       order.paymentStatus === "Paid"
@@ -173,13 +186,11 @@ export const verifyPayment = async (req, res, next) => {
       });
     }
 
-    // Generate expected signature
     const generatedSignature = crypto
       .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET)
       .update(`${razorpay_order_id}|${razorpay_payment_id}`)
       .digest("hex");
 
-    // Compare signatures safely
     const expectedBuffer = Buffer.from(
       generatedSignature,
       "hex"
@@ -203,7 +214,7 @@ export const verifyPayment = async (req, res, next) => {
       });
     }
 
-    // Confirm payment directly with Razorpay
+    // Confirm captured payment directly with Razorpay.
     const razorpayPayment = await razorpay.payments.fetch(
       razorpay_payment_id
     );
@@ -220,18 +231,15 @@ export const verifyPayment = async (req, res, next) => {
       });
     }
 
-    // Update payment record
     payment.razorpayPaymentId = razorpay_payment_id;
     payment.status = "successful";
     payment.paidAt = new Date();
 
     await payment.save();
 
-    // Update order payment status
     order.paymentStatus = "Paid";
     await order.save();
 
-    // NOTIFICATION: Notify customer about successful payment
     await createNotification({
       userId: order.user,
       title: "Payment Successful",

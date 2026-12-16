@@ -1,6 +1,9 @@
+
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+
 import api from "../services/api";
+import { Alert, Box, Button, Chip, Container, Grid, Paper, Typography } from "@mui/material";
 
 function MyOrders() {
   const [orders, setOrders] = useState([]);
@@ -10,11 +13,15 @@ function MyOrders() {
   const fetchOrders = async () => {
     try {
       setLoading(true);
+
       const response = await api.get("/orders/my-orders");
+
       setOrders(response.data.data.orders || []);
       setError("");
     } catch (err) {
-      setError(err.response?.data?.message || "Unable to load orders.");
+      setError(
+        err.response?.data?.message || "Unable to load orders."
+      );
     } finally {
       setLoading(false);
     }
@@ -31,80 +38,47 @@ function MyOrders() {
       year: "numeric",
     });
 
-  if (loading) return <div className="orders-page">Loading orders...</div>;
+  if (loading) return <Typography align="center" sx={{ py: 10 }}>Loading orders...</Typography>;
 
   return (
-    <main className="orders-page">
-      <div className="orders-heading">
-        <div>
-          <p className="section-eyebrow">YOUR AQUAMART ACCOUNT</p>
-          <h1>My Orders</h1>
-          <p>View and track your seafood orders.</p>
-        </div>
-        <Link to="/shop" className="order-shop-link">
-          Continue Shopping
-        </Link>
-      </div>
-
-      {error && <p className="order-error">{error}</p>}
-
+    <Container maxWidth="xl" sx={{ py: { xs: 5, md: 8 }, minHeight: "70vh" }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 4, flexWrap: "wrap", gap: 2 }}>
+        <Box>
+          <Typography sx={{ color: "primary.main", fontWeight: 800, letterSpacing: 1.8, fontSize: 10 }}>YOUR AQUAMART ACCOUNT</Typography>
+          <Typography component="h1" sx={{ mt: 1, fontSize: { xs: 29, md: 38 }, fontWeight: 900 }}>My Orders</Typography>
+        </Box>
+        <Button component={Link} to="/shop" variant="outlined">Continue Shopping</Button>
+      </Box>
+      {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
       {!orders.length && !error ? (
-        <div className="empty-orders">
-          <h2>No orders yet</h2>
-          <p>Your placed orders will appear here.</p>
-          <Link to="/shop" className="order-primary-button">
-            Explore Products
-          </Link>
-        </div>
+        <Paper elevation={0} sx={{ py: 8, textAlign: "center", border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+          <Typography variant="h5" fontWeight={900}>No orders yet</Typography>
+          <Typography sx={{ mt: 1, mb: 3, color: "text.secondary" }}>Your placed orders will appear here.</Typography>
+          <Button component={Link} to="/shop" variant="contained">Explore Products</Button>
+        </Paper>
       ) : (
-        <div className="orders-list">
+        <Grid container spacing={2}>
           {orders.map((order) => (
-            <article className="order-card" key={order._id}>
-              <div className="order-card-top">
-                <div>
-                  <span className="order-label">ORDER REFERENCE</span>
-                  <h3>{order.orderReference}</h3>
-                </div>
-                <span
-                  className={`order-status status-${order.orderStatus.toLowerCase()}`}
-                >
-                  {order.orderStatus}
-                </span>
-              </div>
-
-              <div className="order-card-info">
-                <div>
-                  <span className="order-label">ORDER DATE</span>
-                  <p>{formatDate(order.createdAt)}</p>
-                </div>
-                <div>
-                  <span className="order-label">ITEMS</span>
-                  <p>{order.items?.length || 0} products</p>
-                </div>
-                <div>
-                  <span className="order-label">TOTAL</span>
-                  <p>₹{Number(order.totalAmount).toFixed(2)}</p>
-                </div>
-                <div>
-                  <span className="order-label">PAYMENT</span>
-                  <p>{order.paymentStatus}</p>
-                </div>
-              </div>
-
-              <div className="order-card-bottom">
-                <span>
-                  {order.items?.slice(0, 2).map((item) => item.name).join(", ")}
-                  {order.items?.length > 2 ? " and more" : ""}
-                </span>
-                <Link to={`/orders/${order._id}`} className="order-details-link">
-                  View Details →
-                </Link>
-              </div>
-            </article>
+            <Grid size={12} key={order._id}>
+              <Paper elevation={0} sx={{ p: 3, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", mb: 2, gap: 2, flexWrap: "wrap" }}>
+                  <Box><Typography sx={{ color: "text.secondary", fontSize: 10, fontWeight: 800 }}>ORDER REFERENCE</Typography><Typography variant="h6" fontWeight={900}>{order.orderReference}</Typography></Box>
+                  <Chip label={order.orderStatus} color={order.orderStatus === "Delivered" ? "success" : order.orderStatus === "Cancelled" ? "error" : "warning"} />
+                </Box>
+                <Grid container spacing={2}>
+                  {[["Date", formatDate(order.createdAt)], ["Items", `${order.items?.length || 0} products`], ["Total", `₹${Number(order.totalAmount).toFixed(2)}`], ["Payment", order.paymentMethod === "COD" ? "Cash on Delivery" : "Online"], ["Status", order.paymentStatus]].map(([label, value]) => (
+                    <Grid size={{ xs: 6, sm: 4, md: 2.4 }} key={label}><Typography sx={{ color: "text.secondary", fontSize: 10, fontWeight: 800 }}>{label.toUpperCase()}</Typography><Typography sx={{ mt: 0.5, fontWeight: 800, fontSize: 13 }}>{value}</Typography></Grid>
+                  ))}
+                </Grid>
+                <Box sx={{ mt: 2.5, pt: 2, borderTop: "1px solid", borderColor: "divider", display: "flex", justifyContent: "flex-end" }}>
+                  <Button component={Link} to={`/orders/${order._id}`}>View Details</Button>
+                </Box>
+              </Paper>
+            </Grid>
           ))}
-        </div>
+        </Grid>
       )}
-    </main>
+    </Container>
   );
 }
 

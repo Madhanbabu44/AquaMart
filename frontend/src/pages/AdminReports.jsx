@@ -1,14 +1,35 @@
-
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  Alert,
+  Avatar,
+  Box,
+  Button,
+  Container,
+  Grid,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+  CircularProgress,
+} from "@mui/material";
+import {
+  DownloadOutlined,
+  AttachMoneyOutlined,
+  ShoppingBagOutlined,
+  CheckCircle,
+  PendingActions,
+  Cancel,
+} from "@mui/icons-material";
+import { BarChart, PieChart } from "@mui/x-charts";
 import api from "../services/api";
 
 function AdminReports() {
-  const [report, setReport] = useState({
-    summary: {},
-    salesTrend: [],
-    topProducts: [],
-  });
-
+  const [report, setReport] = useState({ summary: {}, salesTrend: [], topProducts: [] });
   const [startDate, setStartDate] = useState("");
   const [endDate, setEndDate] = useState("");
   const [loading, setLoading] = useState(true);
@@ -18,340 +39,136 @@ function AdminReports() {
     try {
       setLoading(true);
       setError("");
-
       const params = {};
-
       if (startDate) params.startDate = startDate;
       if (endDate) params.endDate = endDate;
-
       const response = await api.get("/reports/sales", { params });
-
       setReport({
         summary: response.data.data?.summary || {},
         salesTrend: response.data.data?.salesTrend || [],
         topProducts: response.data.data?.topProducts || [],
       });
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to load sales report."
-      );
+      setError(err.response?.data?.message || "Unable to load sales report.");
     } finally {
       setLoading(false);
     }
   }, [startDate, endDate]);
 
-  useEffect(() => {
-    fetchReport();
-  }, [fetchReport]);
+  useEffect(() => { fetchReport(); }, [fetchReport]);
 
-  const formatAmount = (amount) =>
-    Number(amount || 0).toLocaleString("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 2,
-    });
-
-  const formatDate = (item) => {
-    const date = new Date(
-      item._id.year,
-      item._id.month - 1,
-      item._id.day
-    );
-
-    return date.toLocaleDateString("en-IN", {
-      day: "2-digit",
-      month: "short",
-    });
-  };
-
-  const maxRevenue = useMemo(() => {
-    return Math.max(
-      ...report.salesTrend.map((item) => item.revenue || 0),
-      1
-    );
-  }, [report.salesTrend]);
+  const formatAmount = (amount) => Number(amount || 0).toLocaleString("en-IN", {
+    style: "currency", currency: "INR", maximumFractionDigits: 2,
+  });
+  const formatDate = (item) => new Date(item._id.year, item._id.month - 1, item._id.day).toLocaleDateString("en-IN", {
+    day: "2-digit", month: "short",
+  });
 
   const exportCSV = () => {
     const rows = [
-      ["AquaMart Sales Report"],
-      ["Start Date", startDate || "All"],
-      ["End Date", endDate || "All"],
-      [],
-      ["Summary"],
-      ["Total Orders", report.summary.totalOrders || 0],
-      ["Paid Orders", report.summary.paidOrders || 0],
-      ["Pending Payments", report.summary.pendingPayments || 0],
-      ["Failed Payments", report.summary.failedPayments || 0],
-      ["Total Revenue", report.summary.totalRevenue || 0],
-      [],
-      ["Daily Sales"],
-      ["Date", "Orders", "Revenue"],
-      ...report.salesTrend.map((item) => [
-        formatDate(item),
-        item.orders,
-        item.revenue,
-      ]),
-      [],
-      ["Top Products"],
-      ["Product", "Quantity Sold", "Revenue"],
-      ...report.topProducts.map((item) => [
-        item.productName,
-        item.quantitySold,
-        item.revenue,
-      ]),
+      ["AquaMart Sales Report"], ["Start Date", startDate || "All"], ["End Date", endDate || "All"], [],
+      ["Summary"], ["Total Orders", report.summary.totalOrders || 0], ["Paid Orders", report.summary.paidOrders || 0],
+      ["Pending Payments", report.summary.pendingPayments || 0], ["Failed Payments", report.summary.failedPayments || 0],
+      ["Total Revenue", report.summary.totalRevenue || 0], [], ["Daily Sales"], ["Date", "Orders", "Revenue"],
+      ...report.salesTrend.map((item) => [formatDate(item), item.orders, item.revenue]),
     ];
-
-    const csv = rows
-      .map((row) =>
-        row
-          .map((cell) => {
-            const value = String(cell ?? "");
-            return `"${value.replace(/"/g, '""')}"`;
-          })
-          .join(",")
-      )
-      .join("\n");
-
-    const blob = new Blob(["\uFEFF" + csv], {
-      type: "text/csv;charset=utf-8;",
-    });
-
-    const url = URL.createObjectURL(blob);
+    const csv = rows.map((row) => row.map((cell) => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+    const url = URL.createObjectURL(new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" }));
     const link = document.createElement("a");
-
     link.href = url;
     link.download = "aquamart-sales-report.csv";
     link.click();
-
     URL.revokeObjectURL(url);
   };
 
-  const summaryCards = [
-    {
-      title: "Total Revenue",
-      value: formatAmount(report.summary.totalRevenue),
-      icon: "₹",
-      description: "Successfully paid orders",
-    },
-    {
-      title: "Total Orders",
-      value: report.summary.totalOrders ?? 0,
-      icon: "🛒",
-      description: "Orders in selected period",
-    },
-    {
-      title: "Paid Orders",
-      value: report.summary.paidOrders ?? 0,
-      icon: "✓",
-      description: "Successfully paid",
-    },
-    {
-      title: "Pending Payments",
-      value: report.summary.pendingPayments ?? 0,
-      icon: "⏳",
-      description: "Awaiting payment",
-    },
-    {
-      title: "Failed Payments",
-      value: report.summary.failedPayments ?? 0,
-      icon: "!",
-      description: "Payment not completed",
-    },
+  const cards = [
+    { title: "Total Revenue", value: formatAmount(report.summary.totalRevenue), icon: AttachMoneyOutlined, description: "Successfully paid orders" },
+    { title: "Total Orders", value: report.summary.totalOrders ?? 0, icon: ShoppingBagOutlined, description: "Orders in selected period" },
+    { title: "Paid Orders", value: report.summary.paidOrders ?? 0, icon: CheckCircle, description: "Successfully paid" },
+    { title: "Pending Payments", value: report.summary.pendingPayments ?? 0, icon: PendingActions, description: "Awaiting payment" },
+    { title: "Failed Payments", value: report.summary.failedPayments ?? 0, icon: Cancel, description: "Payment not completed" },
   ];
 
+  if (loading) return <Box sx={{ minHeight: "70vh", display: "grid", placeItems: "center" }}><CircularProgress /></Box>;
+
   return (
-    <main className="admin-reports">
-      <div className="reports-header">
-        <div>
-          <span className="reports-eyebrow">
-            AQUAMART ANALYTICS
-          </span>
-          <h1>Reports & Analytics</h1>
-          <p>
-            Track sales performance and monitor your store revenue.
-          </p>
-        </div>
+    <Container maxWidth="xl" sx={{ py: 4 }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, mb: 3, flexWrap: "wrap" }}>
+        <Box>
+          <Typography sx={{ color: "primary.main", fontSize: 10, fontWeight: 800, letterSpacing: 1.8 }}>AQUAMART ANALYTICS</Typography>
+          <Typography component="h1" sx={{ mt: 0.75, fontSize: { xs: 26, md: 32 }, fontWeight: 900 }}>Reports & Analytics</Typography>
+          <Typography sx={{ mt: 0.5, color: "text.secondary", fontSize: 14 }}>Track sales performance and store revenue.</Typography>
+        </Box>
+        <Button variant="contained" startIcon={<DownloadOutlined />} onClick={exportCSV} disabled={Boolean(error)}>Export CSV</Button>
+      </Box>
 
-        <button
-          type="button"
-          className="reports-export-btn"
-          onClick={exportCSV}
-          disabled={loading || Boolean(error)}
-        >
-          ↓ Export CSV
-        </button>
-      </div>
+      <Paper elevation={0} sx={{ p: 2, mb: 3, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+        <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, flexWrap: "wrap" }}>
+          <TextField type="date" label="Start Date" value={startDate} onChange={(e) => setStartDate(e.target.value)} InputLabelProps={{ shrink: true }} />
+          <TextField type="date" label="End Date" value={endDate} onChange={(e) => setEndDate(e.target.value)} InputLabelProps={{ shrink: true }} />
+          <Button variant="contained" onClick={fetchReport}>Apply Filter</Button>
+          <Button variant="outlined" onClick={() => { setStartDate(""); setEndDate(""); }}>Reset</Button>
+        </Box>
+      </Paper>
 
-      <section className="reports-filters">
-        <div className="reports-date-field">
-          <label htmlFor="report-start-date">Start Date</label>
-          <input
-            id="report-start-date"
-            type="date"
-            value={startDate}
-            max={endDate || undefined}
-            onChange={(e) => setStartDate(e.target.value)}
-          />
-        </div>
+      {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
 
-        <div className="reports-date-field">
-          <label htmlFor="report-end-date">End Date</label>
-          <input
-            id="report-end-date"
-            type="date"
-            value={endDate}
-            min={startDate || undefined}
-            onChange={(e) => setEndDate(e.target.value)}
-          />
-        </div>
+      <Grid container spacing={2}>
+        {cards.map((card) => (
+          <Grid size={{ xs: 12, sm: 6, md: cards.length === 5 ? 2.4 : 3 }} key={card.title}>
+            <Paper elevation={0} sx={{ p: 2.5, height: "100%", border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <Typography sx={{ color: "text.secondary", fontSize: 13, fontWeight: 700 }}>{card.title}</Typography>
+                <Avatar sx={{ bgcolor: "#e8f4f1", color: "primary.main" }}><card.icon /></Avatar>
+              </Box>
+              <Typography sx={{ mt: 1.5, fontSize: 24, fontWeight: 900, overflowWrap: "anywhere" }}>{card.value}</Typography>
+              <Typography sx={{ mt: 0.5, color: "text.secondary", fontSize: 12 }}>{card.description}</Typography>
+            </Paper>
+          </Grid>
+        ))}
+      </Grid>
 
-        <button
-          type="button"
-          className="reports-apply-btn"
-          onClick={fetchReport}
-          disabled={loading}
-        >
-          {loading ? "Loading..." : "Apply Filter"}
-        </button>
+      <Grid container spacing={2} sx={{ mt: 0.5 }}>
+        <Grid size={{ xs: 12, md: 8 }}>
+          <Paper elevation={0} sx={{ p: 2.5, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+            <Typography sx={{ fontWeight: 900, fontSize: 18 }}>Daily Sales Overview</Typography>
+            {report.salesTrend.length === 0 ? <Alert severity="info" sx={{ mt: 2 }}>No sales data available.</Alert> :
+              <BarChart height={300} xAxis={[{ scaleType: "band", data: report.salesTrend.map(formatDate) }]} series={[{ data: report.salesTrend.map((item) => item.revenue || 0), label: "Revenue", color: "#087d72" }]} grid={{ horizontal: true }} borderRadius={8} />}
+          </Paper>
+        </Grid>
+        <Grid size={{ xs: 12, md: 4 }}>
+          <Paper elevation={0} sx={{ p: 2.5, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+            <Typography sx={{ fontWeight: 900, fontSize: 18 }}>Payment Status</Typography>
+            <PieChart height={300} series={[{ data: [
+              { id: 0, value: report.summary.paidOrders || 0, label: "Paid", color: "#087d72" },
+              { id: 1, value: report.summary.pendingPayments || 0, label: "Pending", color: "#e8a45a" },
+              { id: 2, value: report.summary.failedPayments || 0, label: "Failed", color: "#dc6b64" },
+            ], innerRadius: 55, outerRadius: 100, paddingAngle: 3, cornerRadius: 6 }]} />
+          </Paper>
+        </Grid>
+      </Grid>
 
-        <button
-          type="button"
-          className="reports-reset-btn"
-          onClick={() => {
-            setStartDate("");
-            setEndDate("");
-          }}
-        >
-          Reset
-        </button>
-      </section>
-
-      {error && (
-        <div className="reports-error">
-          {error}
-          <button type="button" onClick={fetchReport}>
-            Retry
-          </button>
-        </div>
-      )}
-
-      {loading ? (
-        <div className="reports-loading">
-          Loading sales reports...
-        </div>
-      ) : !error ? (
-        <>
-          <section className="reports-summary-grid">
-            {summaryCards.map((card) => (
-              <article
-                className="reports-summary-card"
-                key={card.title}
-              >
-                <div className="reports-card-top">
-                  <span>{card.title}</span>
-                  <span className="reports-card-icon">
-                    {card.icon}
-                  </span>
-                </div>
-
-                <h2>{card.value}</h2>
-                <small>{card.description}</small>
-              </article>
-            ))}
-          </section>
-
-          <section className="reports-panel">
-            <div className="reports-panel-header">
-              <div>
-                <h2>Daily Sales Overview</h2>
-                <p>Revenue from successfully paid orders.</p>
-              </div>
-            </div>
-
-            {report.salesTrend.length === 0 ? (
-              <div className="reports-empty">
-                No sales data available for this period.
-              </div>
-            ) : (
-              <div className="sales-chart">
-                {report.salesTrend.map((item, index) => (
-                  <div
-                    className="sales-chart-column"
-                    key={`${item._id.year}-${item._id.month}-${item._id.day}`}
-                    title={`${formatDate(item)}: ${formatAmount(item.revenue)}`}
-                  >
-                    <strong className="sales-chart-value">
-                      {formatAmount(item.revenue)}
-                    </strong>
-
-                    <div className="sales-chart-bar-area">
-                      <div
-                        className="sales-chart-bar"
-                        style={{
-                          height: `${Math.max(
-                            (item.revenue / maxRevenue) * 100,
-                            2
-                          )}%`,
-                        }}
-                      />
-                    </div>
-
-                    <span>{formatDate(item)}</span>
-                    <small>{item.orders} orders</small>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-
-          <section className="reports-panel">
-            <div className="reports-panel-header">
-              <div>
-                <h2>Best-Selling Products</h2>
-                <p>Top 5 products based on paid order quantities.</p>
-              </div>
-            </div>
-
-            {report.topProducts.length === 0 ? (
-              <div className="reports-empty">
-                No product sales available.
-              </div>
-            ) : (
-              <div className="reports-table-wrapper">
-                <table>
-                  <thead>
-                    <tr>
-                      <th>#</th>
-                      <th>Product Name</th>
-                      <th>Quantity Sold</th>
-                      <th>Revenue</th>
-                    </tr>
-                  </thead>
-
-                  <tbody>
-                    {report.topProducts.map((product, index) => (
-                      <tr key={product.productName}>
-                        <td>{index + 1}</td>
-                        <td>
-                          <strong>{product.productName}</strong>
-                        </td>
-                        <td>{product.quantitySold}</td>
-                        <td>
-                          <strong>
-                            {formatAmount(product.revenue)}
-                          </strong>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </section>
-        </>
-      ) : null}
-    </main>
+      <Paper elevation={0} sx={{ mt: 3, p: 2.5, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+        <Typography sx={{ fontWeight: 900, fontSize: 18 }}>Best-Selling Products</Typography>
+        {report.topProducts.length === 0 ? <Alert severity="info" sx={{ mt: 2 }}>No product sales available.</Alert> : (
+          <Grid container spacing={2} sx={{ mt: 0.5 }}>
+            <Grid size={{ xs: 12, md: 5 }}>
+              <BarChart layout="horizontal" height={300} yAxis={[{ scaleType: "band", data: report.topProducts.map((item) => item.productName) }]} series={[{ data: report.topProducts.map((item) => item.quantitySold || 0), label: "Quantity", color: "#087d72" }]} borderRadius={8} grid={{ vertical: true }} />
+            </Grid>
+            <Grid size={{ xs: 12, md: 7 }}>
+              <TableContainer>
+                <Table>
+                  <TableHead><TableRow>{["#", "Product", "Quantity", "Revenue"].map((head) => <TableCell key={head} sx={{ fontWeight: 800 }}>{head}</TableCell>)}</TableRow></TableHead>
+                  <TableBody>{report.topProducts.map((item, index) => (
+                    <TableRow key={item.productName}><TableCell>{index + 1}</TableCell><TableCell sx={{ fontWeight: 700 }}>{item.productName}</TableCell><TableCell>{item.quantitySold}</TableCell><TableCell sx={{ fontWeight: 800 }}>{formatAmount(item.revenue)}</TableCell></TableRow>
+                  ))}</TableBody>
+                </Table>
+              </TableContainer>
+            </Grid>
+          </Grid>
+        )}
+      </Paper>
+    </Container>
   );
 }
 

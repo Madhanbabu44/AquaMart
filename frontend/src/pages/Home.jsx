@@ -2,6 +2,8 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../services/api";
 import ProductCard from "../components/ProductCard";
+import { FiCheck } from "react-icons/fi";
+import { Box, Button, Container, Grid, Typography } from "@mui/material";
 
 function Home() {
   const [categories, setCategories] = useState([]);
@@ -34,144 +36,125 @@ function Home() {
 
   return (
     <>
-      <section className="hero">
-        <div className="container hero-content">
-          <div className="hero-text">
-            <span className="eyebrow">FRESHNESS YOU CAN TRUST</span>
-
-            <h1>
-              Fresh Seafood.
-              <br />
-              <span>Delivered Fresh.</span>
-            </h1>
-
-            <p>
+      <Box component="section" sx={{ bgcolor: "#edf7f3", py: { xs: 7, md: 10 } }}>
+        <Container maxWidth="xl">
+          <Grid container spacing={6} alignItems="center">
+            <Grid size={{ xs: 12, md: 6 }}>
+              <Typography sx={{ color: "#bc7042", fontWeight: 800, letterSpacing: 2, fontSize: 11 }}>FRESHNESS YOU CAN TRUST</Typography>
+              <Typography component="h1" sx={{ mt: 2.5, mb: 2, color: "primary.dark", fontWeight: 900, fontSize: { xs: 42, md: 68 }, lineHeight: 1.02, letterSpacing: -2.5 }}>
+                Fresh Seafood.<br /><Box component="span" sx={{ color: "primary.main" }}>Delivered Fresh.</Box>
+              </Typography>
+              <Typography sx={{ maxWidth: 520, color: "text.secondary", fontSize: 16, lineHeight: 1.8 }}>
               Discover premium quality fish and seafood, carefully
               selected and delivered fresh to your doorstep.
-            </p>
-
-            <div className="hero-buttons">
-              <Link to="/shop" className="btn btn-primary">
-                Explore Products →
-              </Link>
-
-              <a href="#categories" className="btn btn-outline">
-                View Categories
-              </a>
-            </div>
-
-            <div className="hero-features">
-              <span>✓ Fresh Quality</span>
-              <span>✓ Easy Ordering</span>
-              <span>✓ Secure Shopping</span>
-            </div>
-          </div>
-
-          <div className="hero-image">
-            <img
+              </Typography>
+              <Box sx={{ display: "flex", gap: 1.5, mt: 3, flexWrap: "wrap" }}>
+                <Button component={Link} to="/shop" variant="contained" size="large" sx={{ borderRadius: 99 }}>Explore Products</Button>
+                <Button component="a" href="#categories" variant="outlined" size="large" sx={{ borderRadius: 99 }}>View Categories</Button>
+              </Box>
+              <Box sx={{ display: "flex", gap: 2.5, mt: 3, flexWrap: "wrap" }}>
+                {["Fresh Quality", "Easy Ordering", "Secure Shopping"].map((item) => (
+                  <Typography key={item} sx={{ display: "flex", alignItems: "center", gap: 0.75, color: "text.secondary", fontSize: 13, fontWeight: 700 }}>
+                    <FiCheck /> {item}
+                  </Typography>
+                ))}
+              </Box>
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <Box component="img"
               src="https://images.unsplash.com/photo-1510130387422-82bed34b37e9?w=1000"
               alt="Fresh seafood"
-            />
-            <div className="hero-image-label">
-              <span>100% Fresh</span>
-              <small>Quality seafood selection</small>
-            </div>
-          </div>
-        </div>
-      </section>
+              sx={{ width: "100%", height: { xs: 300, md: 460 }, borderRadius: "36px 36px 36px 10px", boxShadow: 8, objectFit: "cover" }}
+              />
+            </Grid>
+          </Grid>
+        </Container>
+      </Box>
 
-      <section className="section container" id="categories">
-        <div className="section-heading">
-          <div>
-            <span className="eyebrow">EXPLORE OUR COLLECTION</span>
-            <h2>Shop by Categories</h2>
-            <p>Find your favourite seafood collection.</p>
-          </div>
-
-          <Link to="/shop" className="text-link">
-            View All →
-          </Link>
-        </div>
-
-        <div className="category-grid">
+      <Container maxWidth="xl" component="section" id="categories" sx={{ py: { xs: 7, md: 10 } }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "end", mb: 4 }}>
+          <Box>
+            <Typography sx={{ color: "#bc7042", fontWeight: 800, letterSpacing: 2, fontSize: 10 }}>EXPLORE OUR COLLECTION</Typography>
+            <Typography component="h2" sx={{ mt: 1, fontSize: { xs: 28, md: 38 }, fontWeight: 900 }}>Shop by Categories</Typography>
+            <Typography sx={{ mt: 1, color: "text.secondary" }}>Find your favourite seafood collection.</Typography>
+          </Box>
+          <Button component={Link} to="/shop" sx={{ textDecoration: "underline" }}>View All</Button>
+        </Box>
+        <Grid container spacing={2}>
           {categories.length > 0 ? (
             categories.map((category) => (
-              <Link
-                to={`/shop?category=${category._id}`}
-                className="category-card"
-                key={category._id}
-              >
-                <img
-                  src={
-                    category.image ||
-                    "https://placehold.co/500x400?text=Seafood"
-                  }
-                  alt={category.name}
-                />
-                <div className="category-overlay">
-                  <h3>{category.name}</h3>
-                  <span>Explore Collection →</span>
-                </div>
-              </Link>
+              <Grid size={{ xs: 6, md: 3 }} key={category._id}>
+                <Box component={Link} to={`/shop?category=${category._id}`} sx={{ position: "relative", height: 250, display: "block", overflow: "hidden", borderRadius: 3, textDecoration: "none" }}>
+                  <Box component="img" src={category.image || "https://placehold.co/500x400?text=Seafood"} alt={category.name} sx={{ width: "100%", height: "100%", objectFit: "cover" }} />
+                  <Box sx={{ position: "absolute", inset: 0, display: "flex", flexDirection: "column", justifyContent: "end", p: 3, color: "white", background: "linear-gradient(transparent 25%, rgba(5,46,49,.88))" }}>
+                    <Typography variant="h6" fontWeight={800}>{category.name}</Typography>
+                  </Box>
+                </Box>
+              </Grid>
             ))
           ) : (
-            <p>No categories available yet.</p>
+            <Typography>No categories available yet.</Typography>
           )}
-        </div>
-      </section>
+        </Grid>
+      </Container>
 
-      <section className="section featured-section">
-        <div className="container">
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow">HANDPICKED FOR YOU</span>
-              <h2>Featured Products</h2>
-              <p>Discover our latest seafood products.</p>
-            </div>
-
-            <Link to="/shop" className="text-link">
-              Shop All →
-            </Link>
-          </div>
+      <Box component="section" sx={{ bgcolor: "#f7fbf9", py: { xs: 7, md: 10 } }}>
+        <Container maxWidth="xl">
+          <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "end", mb: 4 }}>
+            <Box>
+              <Typography sx={{ color: "#bc7042", fontWeight: 800, letterSpacing: 2, fontSize: 10 }}>HANDPICKED FOR YOU</Typography>
+              <Typography component="h2" sx={{ mt: 1, fontSize: { xs: 28, md: 38 }, fontWeight: 900 }}>Featured Products</Typography>
+              <Typography sx={{ mt: 1, color: "text.secondary" }}>Discover our latest seafood products.</Typography>
+            </Box>
+            <Button component={Link} to="/shop">Shop All</Button>
+          </Box>
 
           {loading ? (
-            <p className="message">Loading products...</p>
+            <Typography align="center" sx={{ py: 6 }}>Loading products...</Typography>
           ) : error ? (
-            <p className="error-message">{error}</p>
+            <Typography align="center" color="error" sx={{ py: 6 }}>{error}</Typography>
           ) : products.length > 0 ? (
-            <div className="product-grid">
+            <Grid container spacing={2}>
               {products.slice(0, 8).map((product) => (
-                <ProductCard key={product._id} product={product} />
+                <Grid size={{ xs: 6, sm: 4, md: 3 }} key={product._id}>
+                  <ProductCard product={product} />
+                </Grid>
               ))}
-            </div>
+            </Grid>
           ) : (
-            <p className="message">No products available yet.</p>
+            <Typography align="center" sx={{ py: 6 }}>No products available yet.</Typography>
           )}
-        </div>
-      </section>
+        </Container>
+      </Box>
 
-      <section className="about-section" id="about">
-        <div className="container about-content">
-          <div>
-            <span className="eyebrow">WHY AQUAMART?</span>
-            <h2>Freshness is our promise.</h2>
-            <p>
+      <Box component="section" id="about" sx={{ bgcolor: "#082f35", color: "white", py: { xs: 7, md: 10 } }}>
+        <Container maxWidth="xl">
+          <Grid container spacing={6} alignItems="center">
+            <Grid size={{ xs: 12, md: 6 }}>
+            <Typography sx={{ color: "#f5b27f", fontWeight: 800, letterSpacing: 2, fontSize: 10 }}>WHY AQUAMART?</Typography>
+            <Typography component="h2" sx={{ mt: 1.5, mb: 2, fontSize: { xs: 28, md: 38 }, fontWeight: 900 }}>Freshness is our promise.</Typography>
+            <Typography sx={{ mb: 3, maxWidth: 520, color: "#bed0cb", lineHeight: 1.8 }}>
               We make seafood shopping simple. Explore our collection,
               choose your favourites and enjoy a convenient online
               shopping experience.
-            </p>
-            <Link to="/shop" className="btn btn-primary">
-              Start Shopping →
-            </Link>
-          </div>
-
-          <div className="about-features">
-            <div><span>01</span><h3>Quality Selection</h3></div>
-            <div><span>02</span><h3>Convenient Shopping</h3></div>
-            <div><span>03</span><h3>Customer Focused</h3></div>
-          </div>
-        </div>
-      </section>
+            </Typography>
+            <Button component={Link} to="/shop" variant="contained" size="large">Start Shopping</Button>
+            </Grid>
+            <Grid size={{ xs: 12, md: 6 }}>
+              <Grid container spacing={2}>
+                {["Quality Selection", "Convenient Shopping", "Customer Focused"].map((item, index) => (
+                  <Grid size={12} key={item}>
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 2, p: 2.5, borderRadius: 3, bgcolor: "rgba(255,255,255,.06)", border: "1px solid rgba(255,255,255,.09)" }}>
+                      <Typography sx={{ color: "#f5b27f", fontWeight: 900 }}>0{index + 1}</Typography>
+                      <Typography fontWeight={800}>{item}</Typography>
+                    </Box>
+                  </Grid>
+                ))}
+              </Grid>
+            </Grid>
+          </Grid>
+        </Container>
+      </Box>
     </>
   );
 }

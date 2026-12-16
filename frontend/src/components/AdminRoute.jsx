@@ -1,12 +1,14 @@
 
-import { Navigate, Outlet } from "react-router-dom";
+import { Navigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import AdminLayout from "./AdminLayout";
+import { Box, CircularProgress } from "@mui/material";
 
 function AdminRoute() {
   const { user, loading } = useAuth();
 
   if (loading) {
-    return <p className="loading-message">Loading...</p>;
+    return <Box sx={{ minHeight: "100vh", display: "grid", placeItems: "center" }}><CircularProgress /></Box>;
   }
 
   if (!user) {
@@ -17,7 +19,7 @@ function AdminRoute() {
     return <Navigate to="/" replace />;
   }
 
-  return <Outlet />;
+  return <AdminLayout />;
 }
 
 export default AdminRoute;

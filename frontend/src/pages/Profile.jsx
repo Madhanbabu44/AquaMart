@@ -1,19 +1,13 @@
-
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-
-import api from "../services/api";
+import { Alert, Avatar, Box, Button, Container, Paper, TextField, Typography } from "@mui/material";
 import { useAuth } from "../context/AuthContext";
+import api from "../services/api";
 
 function Profile() {
-  const { user } = useAuth();
+  const { user, refreshUser } = useAuth();
   const navigate = useNavigate();
-
-  const [formData, setFormData] = useState({
-    name: "",
-    phone: "",
-  });
-
+  const [formData, setFormData] = useState({ name: "", phone: "" });
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -22,194 +16,56 @@ function Profile() {
   useEffect(() => {
     const fetchProfile = async () => {
       try {
-        const response = await api.get("/auth/me");
-
-        const profile =
-          response.data.data.user || response.data.data;
-
-        setFormData({
-          name: profile.name || "",
-          phone: profile.phone || "",
-        });
+        const response = await api.get("/auth/profile");
+        const profile = response.data.data.user;
+        setFormData({ name: profile.name || "", phone: profile.phone || "" });
       } catch (err) {
-        setError(
-          err.response?.data?.message ||
-          "Unable to load profile."
-        );
+        setError(err.response?.data?.message || "Unable to load profile.");
       } finally {
         setLoading(false);
       }
     };
-
     fetchProfile();
   }, []);
 
-  const handleChange = (e) => {
-    const { name, value } = e.target;
+  const handleChange = (event) => setFormData((prev) => ({ ...prev, [event.target.name]: event.target.value }));
 
-    setFormData((prev) => ({
-      ...prev,
-      [name]: value,
-    }));
-
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setError("");
     setSuccess("");
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-
-    setError("");
-    setSuccess("");
-
-    if (!formData.name.trim()) {
-      setError("Name is required.");
-      return;
-    }
-
-    if (
-      formData.phone &&
-      !/^[0-9]{10}$/.test(formData.phone)
-    ) {
-      setError("Enter a valid 10-digit phone number.");
-      return;
-    }
-
     try {
       setSaving(true);
-
-      const response = await api.patch("/auth/me", {
-        name: formData.name.trim(),
-        phone: formData.phone.trim(),
-      });
-
-      const updatedUser =
-        response.data.data.user;
-
-      setFormData({
-        name: updatedUser.name || "",
-        phone: updatedUser.phone || "",
-      });
-
+      const response = await api.put("/auth/profile", formData);
       setSuccess("Profile updated successfully!");
+      if (refreshUser) await refreshUser(response.data.data.user);
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Unable to update profile."
-      );
+      setError(err.response?.data?.message || "Unable to update profile.");
     } finally {
       setSaving(false);
     }
   };
 
-  if (loading) {
-    return (
-      <main className="container profile-page">
-        <p className="message">Loading profile...</p>
-      </main>
-    );
-  }
-
   return (
-    <main className="container profile-page">
-      <div className="profile-heading">
-        <span className="eyebrow">MY ACCOUNT</span>
-        <h1>My Profile</h1>
-        <p>Manage your personal account information.</p>
-      </div>
-
-      <div className="profile-card">
-        <div className="profile-avatar">
-          {formData.name.charAt(0).toUpperCase() || "U"}
-        </div>
-
-        <h2>{formData.name}</h2>
-        <p>{user?.role || "Customer"}</p>
-
-        <form onSubmit={handleSubmit}>
-          <div className="profile-form-group">
-            <label htmlFor="profile-name">
-              Full Name
-            </label>
-
-            <input
-              id="profile-name"
-              type="text"
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              placeholder="Enter your name"
-              maxLength={50}
-              required
-            />
-          </div>
-
-          <div className="profile-form-group">
-            <label>Email Address</label>
-
-            <input
-              type="email"
-              value={user?.email || ""}
-              readOnly
-              disabled
-            />
-
-            <small>Email address cannot be changed here.</small>
-          </div>
-
-          <div className="profile-form-group">
-            <label htmlFor="profile-phone">
-              Phone Number
-            </label>
-
-            <input
-              id="profile-phone"
-              type="tel"
-              name="phone"
-              value={formData.phone}
-              onChange={handleChange}
-              placeholder="Enter 10-digit phone number"
-              maxLength={10}
-            />
-          </div>
-
-          <div className="profile-form-group">
-            <label>Account Type</label>
-
-            <input
-              type="text"
-              value={user?.role || "customer"}
-              readOnly
-              disabled
-            />
-          </div>
-
-          {error && (
-            <p className="auth-error">{error}</p>
-          )}
-
-          {success && (
-            <p className="success-message">{success}</p>
-          )}
-
-          <button
-            type="submit"
-            className="profile-save-btn"
-            disabled={saving}
-          >
-            {saving ? "Saving..." : "Save Changes"}
-          </button>
-        </form>
-
-        <button
-          type="button"
-          className="profile-back-btn"
-          onClick={() => navigate("/")}
-        >
-          Back to Home
-        </button>
-      </div>
-    </main>
+    <Container maxWidth="sm" sx={{ py: { xs: 5, md: 8 } }}>
+      <Typography sx={{ color: "primary.main", fontWeight: 800, letterSpacing: 1.8, fontSize: 10 }}>MY ACCOUNT</Typography>
+      <Typography component="h1" sx={{ mt: 1, mb: 3, fontSize: { xs: 29, md: 38 }, fontWeight: 900 }}>My Profile</Typography>
+      <Paper elevation={0} sx={{ p: { xs: 2.5, md: 4 }, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+        {loading ? <Typography align="center">Loading profile...</Typography> : (
+          <Box component="form" onSubmit={handleSubmit}>
+            <Avatar sx={{ width: 72, height: 72, mb: 2, bgcolor: "primary.main", fontSize: 28, fontWeight: 900 }}>{formData.name?.charAt(0)?.toUpperCase() || "U"}</Avatar>
+            {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+            {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
+            <TextField fullWidth required name="name" label="Full Name" value={formData.name} onChange={handleChange} sx={{ mb: 2 }} />
+            <TextField fullWidth label="Email Address" value={user?.email || ""} disabled sx={{ mb: 2 }} />
+            <TextField fullWidth name="phone" label="Phone Number" inputProps={{ maxLength: 10 }} value={formData.phone} onChange={handleChange} sx={{ mb: 2 }} />
+            <TextField fullWidth label="Account Type" value={user?.role || "customer"} disabled sx={{ mb: 3 }} />
+            <Button type="submit" variant="contained" fullWidth disabled={saving}>{saving ? "Saving..." : "Save Changes"}</Button>
+            <Button fullWidth sx={{ mt: 1 }} onClick={() => navigate("/")}>Back to Home</Button>
+          </Box>
+        )}
+      </Paper>
+    </Container>
   );
 }
 

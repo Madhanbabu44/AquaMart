@@ -1,46 +1,54 @@
-
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Container,
+  Divider,
+  Grid,
+  Paper,
+  Typography,
+} from "@mui/material";
+import { ArrowBack } from "@mui/icons-material";
 import api from "../services/api";
+
+function Detail({ label, value, mono = false }) {
+  return (
+    <Box>
+      <Typography variant="caption" color="text.secondary">{label}</Typography>
+      <Typography sx={{ mt: 0.25, fontWeight: 700, overflowWrap: "anywhere", fontFamily: mono ? "monospace" : "inherit" }}>
+        {value || "-"}
+      </Typography>
+    </Box>
+  );
+}
 
 function ActivityLogDetails() {
   const { id } = useParams();
-
   const [log, setLog] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
   useEffect(() => {
     let isMounted = true;
-
     const fetchLog = async () => {
       try {
         setLoading(true);
         setError("");
-
         const response = await api.get(`/activity-logs/${id}`);
-
         const result = response.data.data;
-
-        if (isMounted) {
-          setLog(result?.log || result);
-        }
+        if (isMounted) setLog(result?.log || result);
       } catch (err) {
         if (isMounted) {
-          setError(
-            err.response?.data?.message ||
-            "Unable to load activity details."
-          );
+          setError(err.response?.data?.message || "Unable to load activity details.");
         }
       } finally {
-        if (isMounted) {
-          setLoading(false);
-        }
+        if (isMounted) setLoading(false);
       }
     };
-
     fetchLog();
-
     return () => {
       isMounted = false;
     };
@@ -48,7 +56,6 @@ function ActivityLogDetails() {
 
   const formatDate = (date) => {
     if (!date) return "-";
-
     return new Date(date).toLocaleString("en-IN", {
       day: "2-digit",
       month: "long",
@@ -59,164 +66,76 @@ function ActivityLogDetails() {
     });
   };
 
-  const getActionLabel = (action) => {
-    return (
-      action
-        ?.replaceAll("_", " ")
-        .toLowerCase()
-        .replace(/\b\w/g, (char) => char.toUpperCase()) ||
-      "Activity"
-    );
-  };
+  const getActionLabel = (action) =>
+    action?.replaceAll("_", " ").toLowerCase().replace(/\b\w/g, (char) => char.toUpperCase()) ||
+    "Activity";
 
   if (loading) {
     return (
-      <div className="activity-detail-message">
-        Loading activity details...
-      </div>
+      <Container maxWidth="md" sx={{ py: 6 }}>
+        <Paper elevation={0} sx={{ p: 5, textAlign: "center", border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+          <Typography color="text.secondary">Loading activity details...</Typography>
+        </Paper>
+      </Container>
     );
   }
 
   if (error || !log) {
     return (
-      <div className="activity-detail-page">
-        <div className="activity-detail-error">
-          {error || "Activity not found."}
-        </div>
-
-        <Link to="/admin/activity-logs">
-          Back to Activity Logs
-        </Link>
-      </div>
+      <Container maxWidth="md" sx={{ py: 4 }}>
+        <Alert severity="error" sx={{ mb: 2 }}>{error || "Activity not found."}</Alert>
+        <Button component={Link} to="/admin/activity-logs" startIcon={<ArrowBack />}>Back to Activity Logs</Button>
+      </Container>
     );
   }
 
   return (
-    <div className="activity-detail-page">
+    <Container maxWidth="lg" sx={{ py: 4 }}>
+      <Button component={Link} to="/admin/activity-logs" startIcon={<ArrowBack />} sx={{ mb: 2 }}>
+        Back to Activity Logs
+      </Button>
+      <Box sx={{ mb: 3 }}>
+        <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 900 }}>Activity Details</Typography>
+        <Typography sx={{ mt: 0.5, color: "text.secondary" }}>Complete audit information for this activity.</Typography>
+      </Box>
 
-      {/* HEADER */}
-      <div className="activity-detail-header">
-        <Link
-          to="/admin/activity-logs"
-          className="activity-back-link"
-        >
-          ← Back to Activity Logs
-        </Link>
+      <Paper elevation={0} sx={{ p: { xs: 2, md: 3 }, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, flexWrap: "wrap" }}>
+          <Box>
+            <Typography sx={{ color: "primary.main", fontSize: 10, fontWeight: 800, letterSpacing: 1.5 }}>ACTIVITY ACTION</Typography>
+            <Typography component="h2" sx={{ mt: 0.5, fontSize: 22, fontWeight: 900 }}>{getActionLabel(log.action)}</Typography>
+            <Typography sx={{ mt: 0.5, color: "text.secondary" }}>{log.description}</Typography>
+          </Box>
+          <Chip color="primary" variant="outlined" label={log.module || "system"} />
+        </Box>
 
-        <h1>Activity Details</h1>
+        <Divider sx={{ my: 3 }} />
+        <Typography component="h3" sx={{ mb: 2, fontSize: 17, fontWeight: 900 }}>Administrator Information</Typography>
+        <Grid container spacing={2.5}>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}><Detail label="Admin Name" value={log.user?.name || "Unknown User"} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}><Detail label="Email Address" value={log.user?.email} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}><Detail label="Role" value={log.user?.role} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 3 }}><Detail label="User ID" value={log.user?._id} mono /></Grid>
+        </Grid>
 
-        <p>Complete audit information for this activity.</p>
-      </div>
+        <Divider sx={{ my: 3 }} />
+        <Typography component="h3" sx={{ mb: 2, fontSize: 17, fontWeight: 900 }}>Target Information</Typography>
+        <Grid container spacing={2.5}>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}><Detail label="Target Name" value={log.targetName} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}><Detail label="Target ID" value={log.targetId} mono /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}><Detail label="Module" value={log.module} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}><Detail label="Action" value={log.action} /></Grid>
+          <Grid size={{ xs: 12, sm: 6, md: 4 }}><Detail label="IP Address" value={log.ipAddress} mono /></Grid>
+        </Grid>
 
-      {/* DETAILS CARD */}
-      <div className="activity-detail-card">
-
-        <div className="activity-detail-title">
-          <div>
-            <span className="activity-detail-label">
-              ACTIVITY ACTION
-            </span>
-
-            <h2>{getActionLabel(log.action)}</h2>
-
-            <p>{log.description}</p>
-          </div>
-
-          <span
-            className={`activity-module module-${log.module || "system"}`}
-          >
-            {log.module || "system"}
-          </span>
-        </div>
-
-        <div className="activity-detail-divider" />
-
-        {/* ADMIN INFORMATION */}
-        <h3>Administrator Information</h3>
-
-        <div className="activity-detail-grid">
-
-          <div className="activity-detail-item">
-            <span>Admin Name</span>
-            <strong>{log.user?.name || "Unknown User"}</strong>
-          </div>
-
-          <div className="activity-detail-item">
-            <span>Email Address</span>
-            <strong>{log.user?.email || "-"}</strong>
-          </div>
-
-          <div className="activity-detail-item">
-            <span>Role</span>
-            <strong>{log.user?.role || "-"}</strong>
-          </div>
-
-          <div className="activity-detail-item">
-            <span>User ID</span>
-            <strong className="activity-mono">
-              {log.user?._id || "-"}
-            </strong>
-          </div>
-
-        </div>
-
-        <div className="activity-detail-divider" />
-
-        {/* TARGET INFORMATION */}
-        <h3>Target Information</h3>
-
-        <div className="activity-detail-grid">
-
-          <div className="activity-detail-item">
-            <span>Target Name</span>
-            <strong>{log.targetName || "-"}</strong>
-          </div>
-
-          <div className="activity-detail-item">
-            <span>Target ID</span>
-            <strong className="activity-mono">
-              {log.targetId || "-"}
-            </strong>
-          </div>
-
-          <div className="activity-detail-item">
-            <span>Module</span>
-            <strong>{log.module || "-"}</strong>
-          </div>
-
-          <div className="activity-detail-item">
-            <span>Action</span>
-            <strong>{log.action || "-"}</strong>
-          </div>
-
-          <div className="activity-detail-item">
-            <span>IP Address</span>
-            <strong>{log.ipAddress || "-"}</strong>
-          </div>
-
-        </div>
-
-        <div className="activity-detail-divider" />
-
-        {/* TIMESTAMP */}
-        <h3>Activity Timestamp</h3>
-
-        <div className="activity-detail-grid">
-
-          <div className="activity-detail-item">
-            <span>Created At</span>
-            <strong>{formatDate(log.createdAt)}</strong>
-          </div>
-
-          <div className="activity-detail-item">
-            <span>Last Updated</span>
-            <strong>{formatDate(log.updatedAt)}</strong>
-          </div>
-
-        </div>
-
-      </div>
-    </div>
+        <Divider sx={{ my: 3 }} />
+        <Typography component="h3" sx={{ mb: 2, fontSize: 17, fontWeight: 900 }}>Activity Timestamp</Typography>
+        <Grid container spacing={2.5}>
+          <Grid size={{ xs: 12, sm: 6 }}><Detail label="Created At" value={formatDate(log.createdAt)} /></Grid>
+          <Grid size={{ xs: 12, sm: 6 }}><Detail label="Last Updated" value={formatDate(log.updatedAt)} /></Grid>
+        </Grid>
+      </Paper>
+    </Container>
   );
 }
 

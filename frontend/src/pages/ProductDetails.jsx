@@ -9,6 +9,8 @@ import {
 import api from "../services/api";
 import { useCart } from "../context/CartContext";
 import { useAuth } from "../context/AuthContext";
+import { Alert, Box, Button, CircularProgress, Container, Grid, IconButton, Paper, Typography } from "@mui/material";
+import { Add, Remove, ArrowBack } from "@mui/icons-material";
 
 function ProductDetails() {
   const { id } = useParams();
@@ -91,125 +93,49 @@ function ProductDetails() {
 
   // Loading
   if (loading) {
-    return <p className="message">Loading product...</p>;
+    return <Box sx={{ minHeight: "70vh", display: "grid", placeItems: "center" }}><CircularProgress /></Box>;
   }
 
   // Product not found
   if (error && !product) {
-    return <p className="error-message">{error}</p>;
+    return <Container maxWidth="sm" sx={{ py: 8 }}><Alert severity="error">{error}</Alert></Container>;
   }
 
   if (!product) return null;
 
   return (
-    <main className="container details-page">
-      <Link to="/shop" className="back-link">
-        ← Back to Shop
-      </Link>
-
-      <div className="details-grid">
-        {/* Product Image */}
-        <div className="details-image">
-          <img
-            src={product.image}
-            alt={product.name}
-            onError={(e) => {
-              e.currentTarget.src =
-                "https://placehold.co/700x600?text=Fresh+Seafood";
-            }}
-          />
-        </div>
-
-        {/* Product Information */}
-        <div className="details-info">
-          <span className="eyebrow">
-            {product.category?.name || "Seafood"}
-          </span>
-
-          <h1>{product.name}</h1>
-
-          <h2>
-            ₹{Number(product.price).toFixed(2)}
-            <small> / {product.unit}</small>
-          </h2>
-
-          <p>{product.description}</p>
-
-          {/* Stock Availability */}
-          <div className="details-stock">
-            {isOutOfStock ? (
-              <span className="stock-out">
-                Out of Stock
-              </span>
-            ) : isLowStock ? (
-              <span className="stock-low">
-                Only {product.stock} {product.unit} left in stock!
-              </span>
-            ) : (
-              <span className="stock-available">
-                In Stock - {product.stock} {product.unit} available
-              </span>
-            )}
-          </div>
-
-          {/* Quantity Selector */}
+    <Container maxWidth="xl" sx={{ py: { xs: 4, md: 7 }, minHeight: "70vh" }}>
+      <Button component={Link} to="/shop" startIcon={<ArrowBack />} sx={{ mb: 3 }}>Back to Shop</Button>
+      <Grid container spacing={5} alignItems="center">
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Paper elevation={0} sx={{ overflow: "hidden", borderRadius: 4, border: "1px solid", borderColor: "divider" }}>
+            <Box component="img" src={product.image} alt={product.name} sx={{ width: "100%", height: { xs: 320, md: 470 }, objectFit: "cover" }} />
+          </Paper>
+        </Grid>
+        <Grid size={{ xs: 12, md: 6 }}>
+          <Typography sx={{ color: "#bc7042", fontWeight: 800, letterSpacing: 1.5, fontSize: 11 }}>{product.category?.name || "Seafood"}</Typography>
+          <Typography component="h1" sx={{ mt: 1.5, mb: 1.5, fontSize: { xs: 32, md: 44 }, fontWeight: 900 }}>{product.name}</Typography>
+          <Typography sx={{ mb: 2, color: "primary.main", fontSize: 28, fontWeight: 900 }}>₹{Number(product.price).toFixed(2)} <Typography component="span" color="text.secondary" sx={{ fontSize: 14 }}>/{product.unit}</Typography></Typography>
+          <Typography sx={{ mb: 2.5, color: "text.secondary", lineHeight: 1.8 }}>{product.description}</Typography>
+          <Alert severity={isOutOfStock ? "error" : isLowStock ? "warning" : "success"} sx={{ mb: 2 }}>
+            {isOutOfStock ? "Out of Stock" : isLowStock ? `Only ${product.stock} ${product.unit} left` : `In Stock - ${product.stock} ${product.unit} available`}
+          </Alert>
           {!isOutOfStock && (
-            <div className="quantity-control">
-              <button
-                type="button"
-                onClick={() =>
-                  setQuantity((q) => Math.max(1, q - 1))
-                }
-                disabled={quantity <= 1}
-              >
-                −
-              </button>
-
-              <span>{quantity}</span>
-
-              <button
-                type="button"
-                onClick={() =>
-                  setQuantity((q) =>
-                    Math.min(product.stock, q + 1)
-                  )
-                }
-                disabled={quantity >= product.stock}
-              >
-                +
-              </button>
-            </div>
+            <Box sx={{ display: "flex", alignItems: "center", gap: 1, mb: 2 }}>
+              <IconButton disabled={quantity <= 1} onClick={() => setQuantity((q) => Math.max(1, q - 1))}><Remove /></IconButton>
+              <Typography sx={{ minWidth: 40, textAlign: "center", fontWeight: 900 }}>{quantity}</Typography>
+              <IconButton disabled={quantity >= product.stock} onClick={() => setQuantity((q) => Math.min(product.stock, q + 1))}><Add /></IconButton>
+            </Box>
           )}
-
-          {/* Error and Success Messages */}
-          {error && (
-            <p className="auth-error">{error}</p>
-          )}
-
-          {message && (
-            <p className="success-message">{message}</p>
-          )}
-
-          {/* Add to Cart */}
-          <button
-            type="button"
-            className="add-to-cart-btn"
-            onClick={handleAddToCart}
-            disabled={isOutOfStock || adding}
-          >
-            {isOutOfStock
-              ? "Out of Stock"
-              : adding
-              ? "Adding..."
-              : "Add to Cart"}
-          </button>
-
-          <Link to="/cart" className="view-cart-link">
-            View Cart →
-          </Link>
-        </div>
-      </div>
-    </main>
+          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+          {message && <Alert severity="success" sx={{ mb: 2 }}>{message}</Alert>}
+          <Button variant="contained" size="large" onClick={handleAddToCart} disabled={isOutOfStock || adding} sx={{ mr: 1 }}>
+            {isOutOfStock ? "Out of Stock" : adding ? "Adding..." : "Add to Cart"}
+          </Button>
+          <Button component={Link} to="/cart" size="large">View Cart</Button>
+        </Grid>
+      </Grid>
+    </Container>
   );
 }
 

@@ -1,4 +1,6 @@
+
 import express from "express";
+
 import {
   checkout,
   getMyOrders,
@@ -6,9 +8,13 @@ import {
   cancelMyOrder,
   getAllOrders,
   updateOrderStatus,
+  collectCodPayment,
 } from "../controllers/orderController.js";
 
-import { protect, adminOnly } from "../middleware/authMiddleware.js";
+import {
+  protect,
+  adminOnly,
+} from "../middleware/authMiddleware.js";
 
 const router = express.Router();
 
@@ -20,6 +26,17 @@ router.patch("/my-orders/:id/cancel", protect, cancelMyOrder);
 
 // Admin routes
 router.get("/admin/all", protect, adminOnly, getAllOrders);
-router.patch("/admin/:id/status", protect, adminOnly, updateOrderStatus);
+router.patch(
+  "/admin/:id/status",
+  protect,
+  adminOnly,
+  updateOrderStatus
+);
+router.patch(
+  "/admin/:id/collect-cod",
+  protect,
+  adminOnly,
+  collectCodPayment
+);
 
 export default router;

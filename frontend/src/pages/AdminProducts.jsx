@@ -1,5 +1,22 @@
-
 import { useEffect, useState } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Container,
+  Grid,
+  MenuItem,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from "@mui/material";
 import api from "../services/api";
 
 function AdminProducts() {
@@ -28,31 +45,22 @@ function AdminProducts() {
       setLoading(true);
       setError("");
 
-      const [productResponse, categoryResponse] =
-        await Promise.all([
-          api.get("/products/admin/all"),
-          api.get("/categories"),
-        ]);
+      const [productResponse, categoryResponse] = await Promise.all([
+        api.get("/products/admin/all"),
+        api.get("/categories"),
+      ]);
 
       const productData = productResponse.data.data;
       const categoryData = categoryResponse.data.data;
 
       setProducts(
-        Array.isArray(productData)
-          ? productData
-          : productData?.products || []
+        Array.isArray(productData) ? productData : productData?.products || []
       );
-
       setCategories(
-        Array.isArray(categoryData)
-          ? categoryData
-          : categoryData?.categories || []
+        Array.isArray(categoryData) ? categoryData : categoryData?.categories || []
       );
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Unable to load products."
-      );
+      setError(err.response?.data?.message || "Unable to load products.");
     } finally {
       setLoading(false);
     }
@@ -63,10 +71,7 @@ function AdminProducts() {
   }, []);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const resetForm = () => {
@@ -76,13 +81,11 @@ function AdminProducts() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     setError("");
     setSuccess("");
 
     try {
       setLoading(true);
-
       const payload = {
         ...formData,
         price: Number(formData.price),
@@ -100,10 +103,7 @@ function AdminProducts() {
       resetForm();
       await fetchData();
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Unable to save product."
-      );
+      setError(err.response?.data?.message || "Unable to save product.");
     } finally {
       setLoading(false);
     }
@@ -111,50 +111,33 @@ function AdminProducts() {
 
   const handleEdit = (product) => {
     setEditingId(product._id);
-
     setFormData({
       name: product.name || "",
       description: product.description || "",
-      category:
-        product.category?._id ||
-        product.category ||
-        "",
+      category: product.category?._id || product.category || "",
       image: product.image || "",
       price: String(product.price ?? ""),
       unit: product.unit || "kg",
       stock: String(product.stock ?? ""),
       status: product.status || "active",
     });
-
     setError("");
     setSuccess("");
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleDelete = async (productId) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this product?"
-    );
-
+    const confirmed = window.confirm("Are you sure you want to delete this product?");
     if (!confirmed) return;
 
     try {
       setError("");
       setSuccess("");
-
       await api.delete(`/products/${productId}`);
-
       setSuccess("Product deleted or deactivated successfully.");
       await fetchData();
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Unable to delete product."
-      );
+      setError(err.response?.data?.message || "Unable to delete product.");
     }
   };
 
@@ -163,258 +146,120 @@ function AdminProducts() {
   );
 
   return (
-    <main className="container admin-products-page">
-      <div className="shop-heading">
-        <span className="eyebrow">AQUAMART ADMIN</span>
-        <h1>Product Management</h1>
-        <p>Manage your seafood products and inventory.</p>
-      </div>
+    <Container maxWidth="xl" sx={{ py: 4 }}>
+      <Box sx={{ mb: 3 }}>
+        <Typography sx={{ color: "primary.main", fontSize: 10, fontWeight: 800, letterSpacing: 1.8 }}>
+          AQUAMART ADMIN
+        </Typography>
+        <Typography component="h1" sx={{ mt: 0.75, fontSize: { xs: 26, md: 32 }, fontWeight: 900 }}>
+          Product Management
+        </Typography>
+        <Typography sx={{ mt: 0.5, color: "text.secondary" }}>
+          Manage your seafood products and inventory.
+        </Typography>
+      </Box>
 
-      {error && (
-        <div className="auth-error">{error}</div>
-      )}
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
-      {success && (
-        <div className="admin-success">{success}</div>
-      )}
-
-      <section className="admin-product-form">
-        <h2>
+      <Paper component="section" elevation={0} sx={{ p: { xs: 2, md: 3 }, mb: 3, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+        <Typography component="h2" sx={{ mb: 2, fontSize: 19, fontWeight: 900 }}>
           {editingId ? "Edit Product" : "Add New Product"}
-        </h2>
+        </Typography>
+        <Box component="form" onSubmit={handleSubmit}>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+              <TextField fullWidth label="Product Name" name="name" value={formData.name} onChange={handleChange} placeholder="Example: Fresh Vanjaram" required />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+              <TextField fullWidth select label="Category" name="category" value={formData.category} onChange={handleChange} required>
+                <MenuItem value="">Select Category</MenuItem>
+                {categories.map((category) => <MenuItem key={category._id} value={category._id}>{category.name}</MenuItem>)}
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+              <TextField fullWidth type="number" label="Price (₹)" name="price" inputProps={{ min: 0, step: "0.01" }} value={formData.price} onChange={handleChange} placeholder="850" required />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+              <TextField fullWidth select label="Unit" name="unit" value={formData.unit} onChange={handleChange}>
+                <MenuItem value="kg">Kilogram (kg)</MenuItem>
+                <MenuItem value="gram">Gram</MenuItem>
+                <MenuItem value="piece">Piece</MenuItem>
+              </TextField>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+              <TextField fullWidth type="number" label="Stock Quantity" name="stock" inputProps={{ min: 0, step: 1 }} value={formData.stock} onChange={handleChange} placeholder="25" required />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6, md: 4 }}>
+              <TextField fullWidth select label="Product Status" name="status" value={formData.status} onChange={handleChange}>
+                <MenuItem value="active">Active</MenuItem>
+                <MenuItem value="inactive">Inactive</MenuItem>
+              </TextField>
+            </Grid>
+            <Grid size={12}>
+              <TextField fullWidth type="url" label="Product Image URL" name="image" value={formData.image} onChange={handleChange} placeholder="https://example.com/fish.jpg" required />
+            </Grid>
+            <Grid size={12}>
+              <TextField fullWidth multiline minRows={3} label="Description" name="description" value={formData.description} onChange={handleChange} placeholder="Enter product description" />
+            </Grid>
+          </Grid>
 
-        <form onSubmit={handleSubmit}>
-          <div className="admin-product-grid">
-            <div className="form-group">
-              <label>Product Name</label>
-              <input
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                placeholder="Example: Fresh Vanjaram"
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label>Category</label>
-              <select
-                name="category"
-                value={formData.category}
-                onChange={handleChange}
-                required
-              >
-                <option value="">Select Category</option>
-                {categories.map((category) => (
-                  <option
-                    key={category._id}
-                    value={category._id}
-                  >
-                    {category.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label>Price (₹)</label>
-              <input
-                type="number"
-                name="price"
-                min="0"
-                step="0.01"
-                value={formData.price}
-                onChange={handleChange}
-                placeholder="850"
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label>Unit</label>
-              <select
-                name="unit"
-                value={formData.unit}
-                onChange={handleChange}
-              >
-                <option value="kg">Kilogram (kg)</option>
-                <option value="gram">Gram</option>
-                <option value="piece">Piece</option>
-              </select>
-            </div>
-
-            <div className="form-group">
-              <label>Stock Quantity</label>
-              <input
-                type="number"
-                name="stock"
-                min="0"
-                step="1"
-                value={formData.stock}
-                onChange={handleChange}
-                placeholder="25"
-                required
-              />
-            </div>
-
-            <div className="form-group">
-              <label>Product Status</label>
-              <select
-                name="status"
-                value={formData.status}
-                onChange={handleChange}
-              >
-                <option value="active">Active</option>
-                <option value="inactive">Inactive</option>
-              </select>
-            </div>
-
-            <div className="form-group admin-full-width">
-              <label>Product Image URL</label>
-              <input
-                type="url"
-                name="image"
-                value={formData.image}
-                onChange={handleChange}
-                placeholder="https://example.com/fish.jpg"
-                required
-              />
-            </div>
-
-            <div className="form-group admin-full-width">
-              <label>Description</label>
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                placeholder="Enter product description"
-                rows={4}
-              />
-            </div>
-          </div>
-
-          <div className="admin-form-actions">
-            <button
-              type="submit"
-              className="btn btn-primary"
-              disabled={loading || categories.length === 0}
-            >
-              {loading
-                ? "Saving..."
-                : editingId
-                ? "Update Product"
-                : "Create Product"}
-            </button>
-
-            {editingId && (
-              <button
-                type="button"
-                className="btn btn-secondary"
-                onClick={resetForm}
-              >
-                Cancel Edit
-              </button>
-            )}
-          </div>
-
+          <Box sx={{ display: "flex", gap: 1.5, mt: 2, flexWrap: "wrap" }}>
+            <Button type="submit" variant="contained" disabled={loading || categories.length === 0}>
+              {loading ? "Saving..." : editingId ? "Update Product" : "Create Product"}
+            </Button>
+            {editingId && <Button type="button" variant="outlined" onClick={resetForm}>Cancel Edit</Button>}
+          </Box>
           {categories.length === 0 && (
-            <p className="checkout-note">
+            <Typography sx={{ mt: 1.5, color: "text.secondary", fontSize: 13 }}>
               Create an active category before adding products.
-            </p>
+            </Typography>
           )}
-        </form>
-      </section>
+        </Box>
+      </Paper>
 
-      <section className="admin-product-list">
-        <div className="admin-product-list-heading">
-          <h2>All Products ({products.length})</h2>
-
-          <input
-            type="search"
-            placeholder="Search products..."
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </div>
-
+      <Paper component="section" elevation={0} sx={{ border: "1px solid", borderColor: "divider", borderRadius: 3, overflow: "hidden" }}>
+        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 2, p: { xs: 2, md: 2.5 }, flexWrap: "wrap" }}>
+          <Typography component="h2" sx={{ fontSize: 19, fontWeight: 900 }}>All Products ({products.length})</Typography>
+          <TextField type="search" size="small" label="Search products" value={search} onChange={(e) => setSearch(e.target.value)} />
+        </Box>
         {loading && products.length === 0 ? (
-          <p>Loading products...</p>
+          <Typography align="center" sx={{ py: 5 }}>Loading products...</Typography>
         ) : filteredProducts.length === 0 ? (
-          <p>No products found.</p>
+          <Typography align="center" sx={{ py: 5, color: "text.secondary" }}>No products found.</Typography>
         ) : (
-          <div className="admin-product-table-wrapper">
-            <table className="admin-product-table">
-              <thead>
-                <tr>
-                  <th>Product</th>
-                  <th>Category</th>
-                  <th>Price</th>
-                  <th>Stock</th>
-                  <th>Status</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-
-              <tbody>
+          <TableContainer sx={{ overflowX: "auto" }}>
+            <Table sx={{ minWidth: 760 }}>
+              <TableHead>
+                <TableRow>{["Product", "Category", "Price", "Stock", "Status", "Actions"].map((heading) => <TableCell key={heading} sx={{ fontWeight: 800 }}>{heading}</TableCell>)}</TableRow>
+              </TableHead>
+              <TableBody>
                 {filteredProducts.map((product) => (
-                  <tr key={product._id}>
-                    <td>
-                      <div className="admin-product-info">
-                        <img
-                          src={product.image}
-                          alt={product.name}
-                        />
-                        <strong>{product.name}</strong>
-                      </div>
-                    </td>
-
-                    <td>
-                      {product.category?.name || "Unassigned"}
-                    </td>
-
-                    <td>
-                      ₹{Number(product.price).toFixed(2)}
-                      /{product.unit}
-                    </td>
-
-                    <td>{product.stock}</td>
-
-                    <td>
-                      <span
-                        className={`admin-status ${product.status}`}
-                      >
-                        {product.status}
-                      </span>
-                    </td>
-
-                    <td>
-                      <div className="admin-actions">
-                        <button
-                          type="button"
-                          onClick={() => handleEdit(product)}
-                        >
-                          Edit
-                        </button>
-
-                        <button
-                          type="button"
-                          className="delete-action"
-                          onClick={() =>
-                            handleDelete(product._id)
-                          }
-                        >
-                          Delete
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
+                  <TableRow key={product._id} hover>
+                    <TableCell>
+                      <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>
+                        <Box component="img" src={product.image} alt={product.name} sx={{ width: 48, height: 48, borderRadius: 1.5, objectFit: "cover", bgcolor: "action.hover" }} />
+                        <Typography sx={{ fontWeight: 800 }}>{product.name}</Typography>
+                      </Box>
+                    </TableCell>
+                    <TableCell>{product.category?.name || "Unassigned"}</TableCell>
+                    <TableCell>₹{Number(product.price).toFixed(2)}/{product.unit}</TableCell>
+                    <TableCell>{product.stock}</TableCell>
+                    <TableCell><Chip size="small" color={product.status === "active" ? "success" : "default"} label={product.status} /></TableCell>
+                    <TableCell>
+                      <Box sx={{ display: "flex", gap: 1 }}>
+                        <Button size="small" onClick={() => handleEdit(product)}>Edit</Button>
+                        <Button size="small" color="error" onClick={() => handleDelete(product._id)}>Delete</Button>
+                      </Box>
+                    </TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
-      </section>
-    </main>
+      </Paper>
+    </Container>
   );
 }
 

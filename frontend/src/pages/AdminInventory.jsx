@@ -1,6 +1,7 @@
 
 import { useEffect, useState } from "react";
 import api from "../services/api";
+import { Alert, Box, Button, Container, Grid, MenuItem, Paper, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, Typography, Chip } from "@mui/material";
 
 function AdminInventory() {
   const [products, setProducts] = useState([]);
@@ -87,131 +88,47 @@ function AdminInventory() {
   ).length;
 
   return (
-    <main className="admin-inventory">
-      <div className="inventory-header">
-        <div>
-          <h1>Inventory Management</h1>
-          <p>Monitor and update product stock.</p>
-        </div>
-      </div>
-
-      <div className="inventory-stats">
-        <article>
-          <span>Total Products</span>
-          <h2>{products.length}</h2>
-        </article>
-
-        <article>
-          <span>Low Stock</span>
-          <h2>{lowStock}</h2>
-        </article>
-
-        <article>
-          <span>Out of Stock</span>
-          <h2>{outOfStock}</h2>
-        </article>
-      </div>
-
-      {error && <p className="admin-error">{error}</p>}
-      {success && <p className="admin-success">{success}</p>}
-
-      <div className="inventory-filters">
-        <input
-          type="search"
-          placeholder="Search product..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-        />
-
-        <select
-          value={filter}
-          onChange={(e) => setFilter(e.target.value)}
-        >
-          <option value="all">All Products</option>
-          <option value="available">Available Stock</option>
-          <option value="low">Low Stock</option>
-          <option value="out">Out of Stock</option>
-        </select>
-      </div>
-
-      {loading ? (
-        <p>Loading inventory...</p>
-      ) : (
-        <div className="inventory-table-wrapper">
-          <table className="inventory-table">
-            <thead>
-              <tr>
-                <th>Product</th>
-                <th>Category</th>
-                <th>Current Stock</th>
-                <th>Stock Status</th>
-                <th>Update Stock</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {filteredProducts.map((product) => {
-                const status =
-                  product.stock === 0
-                    ? "Out of Stock"
-                    : product.stock <= 5
-                    ? "Low Stock"
-                    : "Available";
-
-                return (
-                  <tr key={product._id}>
-                    <td>{product.name}</td>
-                    <td>
-                      {product.category?.name || "Uncategorized"}
-                    </td>
-                    <td>{product.stock} {product.unit}</td>
-                    <td>
-                      <span className={`stock-status ${
-                        product.stock === 0
-                          ? "stock-out"
-                          : product.stock <= 5
-                          ? "stock-low"
-                          : "stock-available"
-                      }`}>
-                        {status}
-                      </span>
-                    </td>
-                    <td>
-                      <div className="stock-update">
-                        <input
-                          type="number"
-                          min="0"
-                          step="1"
-                          value={stockValues[product._id] ?? ""}
-                          onChange={(e) =>
-                            setStockValues((prev) => ({
-                              ...prev,
-                              [product._id]: e.target.value,
-                            }))
-                          }
-                        />
-
-                        <button
-                          onClick={() => updateStock(product._id)}
-                        >
-                          Save
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-
-              {filteredProducts.length === 0 && (
-                <tr>
-                  <td colSpan="5">No products found.</td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </main>
+    <Container maxWidth="xl" sx={{ py: 4 }}>
+      <Typography component="h1" sx={{ mb: 0.5, fontSize: { xs: 26, md: 32 }, fontWeight: 900 }}>Inventory Management</Typography>
+      <Typography sx={{ mb: 3, color: "text.secondary" }}>Monitor and update product stock.</Typography>
+      <Grid container spacing={2} sx={{ mb: 3 }}>
+        {[["Total Products", products.length], ["Low Stock", lowStock], ["Out of Stock", outOfStock]].map(([label, value]) => (
+          <Grid size={{ xs: 12, sm: 4 }} key={label}><Paper elevation={0} sx={{ p: 2.5, border: "1px solid", borderColor: "divider", borderRadius: 3 }}><Typography color="text.secondary" fontSize={13}>{label}</Typography><Typography sx={{ mt: 1, fontSize: 28, fontWeight: 900 }}>{value}</Typography></Paper></Grid>
+        ))}
+      </Grid>
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
+      <Box sx={{ display: "flex", gap: 1.5, mb: 2, flexWrap: "wrap" }}>
+        <TextField type="search" placeholder="Search product..." value={search} onChange={(e) => setSearch(e.target.value)} />
+        <TextField select value={filter} onChange={(e) => setFilter(e.target.value)} sx={{ minWidth: 180 }}>
+          <MenuItem value="all">All Products</MenuItem><MenuItem value="available">Available Stock</MenuItem><MenuItem value="low">Low Stock</MenuItem><MenuItem value="out">Out of Stock</MenuItem>
+        </TextField>
+      </Box>
+      <Paper elevation={0} sx={{ border: "1px solid", borderColor: "divider", borderRadius: 3, overflow: "hidden" }}>
+        {loading ? <Typography align="center" sx={{ py: 5 }}>Loading inventory...</Typography> : (
+          <TableContainer sx={{ overflowX: "auto" }}>
+            <Table sx={{ minWidth: 720 }}>
+              <TableHead><TableRow>{["Product", "Category", "Current Stock", "Status", "Update Stock"].map((h) => <TableCell key={h} sx={{ fontWeight: 800 }}>{h}</TableCell>)}</TableRow></TableHead>
+              <TableBody>
+                {filteredProducts.map((product) => (
+                  <TableRow key={product._id} hover>
+                    <TableCell sx={{ fontWeight: 800 }}>{product.name}</TableCell>
+                    <TableCell>{product.category?.name || "Uncategorized"}</TableCell>
+                    <TableCell>{product.stock} {product.unit}</TableCell>
+                    <TableCell><Chip size="small" color={product.stock === 0 ? "error" : product.stock <= 5 ? "warning" : "success"} label={product.stock === 0 ? "Out of Stock" : product.stock <= 5 ? "Low Stock" : "Available"} /></TableCell>
+                    <TableCell><Box sx={{ display: "flex", gap: 1 }}>
+                      <TextField type="number" size="small" inputProps={{ min: 0, step: 1 }} value={stockValues[product._id] ?? ""} onChange={(e) => setStockValues((prev) => ({ ...prev, [product._id]: e.target.value }))} sx={{ width: 100 }} />
+                      <Button variant="contained" size="small" onClick={() => updateStock(product._id)}>Save</Button>
+                    </Box></TableCell>
+                  </TableRow>
+                ))}
+                {filteredProducts.length === 0 && <TableRow><TableCell colSpan={5} align="center">No products found.</TableCell></TableRow>}
+              </TableBody>
+            </Table>
+          </TableContainer>
+        )}
+      </Paper>
+    </Container>
   );
 }
 

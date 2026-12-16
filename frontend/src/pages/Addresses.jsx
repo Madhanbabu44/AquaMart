@@ -1,5 +1,17 @@
-
 import { useCallback, useEffect, useState } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  Checkbox,
+  Chip,
+  Container,
+  FormControlLabel,
+  Grid,
+  Paper,
+  TextField,
+  Typography,
+} from "@mui/material";
 import api from "../services/api";
 
 const initialForm = {
@@ -17,7 +29,6 @@ function Addresses() {
   const [addresses, setAddresses] = useState([]);
   const [formData, setFormData] = useState(initialForm);
   const [editingId, setEditingId] = useState(null);
-
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
@@ -27,17 +38,11 @@ function Addresses() {
     try {
       setLoading(true);
       setError("");
-
       const response = await api.get("/addresses");
       const data = response.data?.data;
-
-      setAddresses(
-        Array.isArray(data) ? data : data?.addresses || []
-      );
+      setAddresses(Array.isArray(data) ? data : data?.addresses || []);
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to load addresses."
-      );
+      setError(err.response?.data?.message || "Unable to load addresses.");
     } finally {
       setLoading(false);
     }
@@ -49,7 +54,6 @@ function Addresses() {
 
   const handleChange = (e) => {
     const { name, value, checked, type } = e.target;
-
     setFormData((prev) => ({
       ...prev,
       [name]: type === "checkbox" ? checked : value,
@@ -63,7 +67,6 @@ function Addresses() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-
     setError("");
     setSuccess("");
 
@@ -71,7 +74,6 @@ function Addresses() {
       setError("Enter a valid 10-digit phone number.");
       return;
     }
-
     if (!/^[0-9]{6}$/.test(formData.pincode)) {
       setError("Enter a valid 6-digit pincode.");
       return;
@@ -79,7 +81,6 @@ function Addresses() {
 
     try {
       setSaving(true);
-
       if (editingId) {
         await api.put(`/addresses/${editingId}`, formData);
         setSuccess("Address updated successfully.");
@@ -87,13 +88,10 @@ function Addresses() {
         await api.post("/addresses", formData);
         setSuccess("Address added successfully.");
       }
-
       resetForm();
       await fetchAddresses();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to save address."
-      );
+      setError(err.response?.data?.message || "Unable to save address.");
     } finally {
       setSaving(false);
     }
@@ -101,7 +99,6 @@ function Addresses() {
 
   const handleEdit = (address) => {
     setEditingId(address._id);
-
     setFormData({
       fullName: address.fullName || "",
       phone: address.phone || "",
@@ -112,39 +109,24 @@ function Addresses() {
       pincode: address.pincode || "",
       isDefault: Boolean(address.isDefault),
     });
-
     setError("");
     setSuccess("");
-
-    window.scrollTo({
-      top: 0,
-      behavior: "smooth",
-    });
+    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const handleDelete = async (addressId) => {
-    const confirmed = window.confirm(
-      "Are you sure you want to delete this address?"
-    );
-
+    const confirmed = window.confirm("Are you sure you want to delete this address?");
     if (!confirmed) return;
 
     try {
       setError("");
       setSuccess("");
-
       await api.delete(`/addresses/${addressId}`);
-
       setSuccess("Address deleted successfully.");
       await fetchAddresses();
-
-      if (editingId === addressId) {
-        resetForm();
-      }
+      if (editingId === addressId) resetForm();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to delete address."
-      );
+      setError(err.response?.data?.message || "Unable to delete address.");
     }
   };
 
@@ -152,249 +134,102 @@ function Addresses() {
     try {
       setError("");
       setSuccess("");
-
       await api.patch(`/addresses/${addressId}/default`);
-
       setSuccess("Default address updated.");
       await fetchAddresses();
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-        "Unable to update default address."
-      );
+      setError(err.response?.data?.message || "Unable to update default address.");
     }
   };
 
   return (
-    <main className="addresses-page">
-      <div className="container">
+    <Container maxWidth="lg" sx={{ py: { xs: 3, md: 5 } }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, mb: 3, flexWrap: "wrap" }}>
+        <Box>
+          <Typography sx={{ color: "primary.main", fontSize: 10, fontWeight: 800, letterSpacing: 1.8 }}>MY ACCOUNT</Typography>
+          <Typography component="h1" sx={{ mt: 0.75, fontSize: { xs: 28, md: 34 }, fontWeight: 900 }}>My Addresses</Typography>
+          <Typography sx={{ mt: 0.5, color: "text.secondary" }}>Manage your delivery addresses.</Typography>
+        </Box>
+        <Chip color="primary" label={`${addresses.length} Saved`} />
+      </Box>
 
-        <div className="addresses-header">
-          <div>
-            <p className="addresses-subtitle">MY ACCOUNT</p>
-            <h1>My Addresses</h1>
-            <p>Manage your delivery addresses.</p>
-          </div>
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
-          <span className="address-count">
-            {addresses.length} Saved
-          </span>
-        </div>
+      <Paper component="section" elevation={0} sx={{ p: { xs: 2, md: 3 }, mb: 4, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+        <Typography component="h2" sx={{ mb: 2, fontSize: 19, fontWeight: 900 }}>
+          {editingId ? "Edit Address" : "Add New Address"}
+        </Typography>
+        <Box component="form" onSubmit={handleSubmit}>
+          <Grid container spacing={2}>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField fullWidth label="Full Name" name="fullName" value={formData.fullName} onChange={handleChange} placeholder="Enter full name" required inputProps={{ minLength: 2, maxLength: 50 }} />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField fullWidth label="Phone Number" name="phone" value={formData.phone} onChange={handleChange} placeholder="10-digit phone number" inputProps={{ inputMode: "numeric", maxLength: 10 }} required />
+            </Grid>
+            <Grid size={12}>
+              <TextField fullWidth multiline minRows={3} label="Address" name="addressLine" value={formData.addressLine} onChange={handleChange} placeholder="House number, street, area" required />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField fullWidth label="Landmark" name="landmark" value={formData.landmark} onChange={handleChange} placeholder="Nearby landmark" />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField fullWidth label="City" name="city" value={formData.city} onChange={handleChange} placeholder="Enter city" required />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField fullWidth label="State" name="state" value={formData.state} onChange={handleChange} placeholder="Enter state" required />
+            </Grid>
+            <Grid size={{ xs: 12, sm: 6 }}>
+              <TextField fullWidth label="Pincode" name="pincode" value={formData.pincode} onChange={handleChange} placeholder="6-digit pincode" inputProps={{ inputMode: "numeric", maxLength: 6 }} required />
+            </Grid>
+          </Grid>
+          <FormControlLabel
+            sx={{ mt: 1 }}
+            control={<Checkbox name="isDefault" checked={formData.isDefault} onChange={handleChange} />}
+            label="Set as default address"
+          />
+          <Box sx={{ display: "flex", gap: 1.5, mt: 1, flexWrap: "wrap" }}>
+            <Button type="submit" variant="contained" disabled={saving}>
+              {saving ? "Saving..." : editingId ? "Update Address" : "Save Address"}
+            </Button>
+            {editingId && <Button type="button" variant="outlined" onClick={resetForm}>Cancel</Button>}
+          </Box>
+        </Box>
+      </Paper>
 
-        {error && (
-          <div className="address-alert address-error">
-            {error}
-          </div>
-        )}
-
-        {success && (
-          <div className="address-alert address-success">
-            {success}
-          </div>
-        )}
-
-        {/* ADDRESS FORM */}
-        <section className="address-form-card">
-          <h2>
-            {editingId ? "Edit Address" : "Add New Address"}
-          </h2>
-
-          <form onSubmit={handleSubmit}>
-            <div className="address-form-grid">
-
-              <div className="address-field">
-                <label>Full Name *</label>
-                <input
-                  name="fullName"
-                  value={formData.fullName}
-                  onChange={handleChange}
-                  placeholder="Enter full name"
-                  required
-                  minLength={2}
-                  maxLength={50}
-                />
-              </div>
-
-              <div className="address-field">
-                <label>Phone Number *</label>
-                <input
-                  name="phone"
-                  value={formData.phone}
-                  onChange={handleChange}
-                  placeholder="10-digit phone number"
-                  inputMode="numeric"
-                  maxLength={10}
-                  required
-                />
-              </div>
-
-              <div className="address-field address-full-width">
-                <label>Address *</label>
-                <textarea
-                  name="addressLine"
-                  value={formData.addressLine}
-                  onChange={handleChange}
-                  placeholder="House number, street, area"
-                  required
-                  rows={3}
-                />
-              </div>
-
-              <div className="address-field">
-                <label>Landmark</label>
-                <input
-                  name="landmark"
-                  value={formData.landmark}
-                  onChange={handleChange}
-                  placeholder="Nearby landmark"
-                />
-              </div>
-
-              <div className="address-field">
-                <label>City *</label>
-                <input
-                  name="city"
-                  value={formData.city}
-                  onChange={handleChange}
-                  placeholder="Enter city"
-                  required
-                />
-              </div>
-
-              <div className="address-field">
-                <label>State *</label>
-                <input
-                  name="state"
-                  value={formData.state}
-                  onChange={handleChange}
-                  placeholder="Enter state"
-                  required
-                />
-              </div>
-
-              <div className="address-field">
-                <label>Pincode *</label>
-                <input
-                  name="pincode"
-                  value={formData.pincode}
-                  onChange={handleChange}
-                  placeholder="6-digit pincode"
-                  inputMode="numeric"
-                  maxLength={6}
-                  required
-                />
-              </div>
-
-            </div>
-
-            <label className="address-default-checkbox">
-              <input
-                type="checkbox"
-                name="isDefault"
-                checked={formData.isDefault}
-                onChange={handleChange}
-              />
-              Set as default address
-            </label>
-
-            <div className="address-form-actions">
-              <button
-                type="submit"
-                className="address-primary-btn"
-                disabled={saving}
-              >
-                {saving
-                  ? "Saving..."
-                  : editingId
-                  ? "Update Address"
-                  : "Save Address"}
-              </button>
-
-              {editingId && (
-                <button
-                  type="button"
-                  className="address-cancel-btn"
-                  onClick={resetForm}
-                >
-                  Cancel
-                </button>
-              )}
-            </div>
-          </form>
-        </section>
-
-        {/* SAVED ADDRESSES */}
-        <section className="saved-addresses-section">
-          <h2>Saved Addresses</h2>
-
-          {loading ? (
-            <p>Loading addresses...</p>
-          ) : addresses.length === 0 ? (
-            <div className="address-empty">
-              <h3>No saved addresses</h3>
-              <p>Add your first delivery address above.</p>
-            </div>
-          ) : (
-            <div className="saved-address-grid">
-              {addresses.map((address) => (
-                <article
-                  className="saved-address-card"
-                  key={address._id}
-                >
-                  <div className="saved-address-top">
-                    <h3>{address.fullName}</h3>
-
-                    {address.isDefault && (
-                      <span className="default-address-badge">
-                        Default
-                      </span>
-                    )}
-                  </div>
-
-                  <p>{address.phone}</p>
-                  <p>{address.addressLine}</p>
-
-                  {address.landmark && (
-                    <p>Landmark: {address.landmark}</p>
-                  )}
-
-                  <p>
-                    {address.city}, {address.state} - {address.pincode}
-                  </p>
-
-                  <div className="saved-address-actions">
-                    {!address.isDefault && (
-                      <button
-                        type="button"
-                        onClick={() => handleSetDefault(address._id)}
-                      >
-                        Set Default
-                      </button>
-                    )}
-
-                    <button
-                      type="button"
-                      onClick={() => handleEdit(address)}
-                    >
-                      Edit
-                    </button>
-
-                    <button
-                      type="button"
-                      className="address-delete-btn"
-                      onClick={() => handleDelete(address._id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          )}
-        </section>
-
-      </div>
-    </main>
+      <Typography component="h2" sx={{ mb: 2, fontSize: 21, fontWeight: 900 }}>Saved Addresses</Typography>
+      {loading ? (
+        <Typography align="center" sx={{ py: 5 }}>Loading addresses...</Typography>
+      ) : addresses.length === 0 ? (
+        <Paper elevation={0} sx={{ p: 5, textAlign: "center", border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+          <Typography variant="h6" fontWeight={800}>No saved addresses</Typography>
+          <Typography sx={{ mt: 0.5, color: "text.secondary" }}>Add your first delivery address above.</Typography>
+        </Paper>
+      ) : (
+        <Grid container spacing={2}>
+          {addresses.map((address) => (
+            <Grid size={{ xs: 12, md: 6 }} key={address._id}>
+              <Paper component="article" elevation={0} sx={{ height: "100%", p: 2.5, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+                <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 1 }}>
+                  <Typography component="h3" sx={{ fontWeight: 900 }}>{address.fullName}</Typography>
+                  {address.isDefault && <Chip size="small" color="success" label="Default" />}
+                </Box>
+                <Typography sx={{ mt: 1, color: "text.secondary" }}>{address.phone}</Typography>
+                <Typography sx={{ mt: 1 }}>{address.addressLine}</Typography>
+                {address.landmark && <Typography sx={{ mt: 0.5, color: "text.secondary" }}>Landmark: {address.landmark}</Typography>}
+                <Typography sx={{ mt: 0.5 }}>{address.city}, {address.state} - {address.pincode}</Typography>
+                <Box sx={{ display: "flex", gap: 0.5, mt: 2, flexWrap: "wrap" }}>
+                  {!address.isDefault && <Button size="small" onClick={() => handleSetDefault(address._id)}>Set Default</Button>}
+                  <Button size="small" onClick={() => handleEdit(address)}>Edit</Button>
+                  <Button size="small" color="error" onClick={() => handleDelete(address._id)}>Delete</Button>
+                </Box>
+              </Paper>
+            </Grid>
+          ))}
+        </Grid>
+      )}
+    </Container>
   );
 }
 

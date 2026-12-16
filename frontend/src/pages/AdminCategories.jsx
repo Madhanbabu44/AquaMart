@@ -1,12 +1,18 @@
-
 import { useEffect, useState } from "react";
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  Container,
+  Grid,
+  Paper,
+  TextField,
+  Typography,
+} from "@mui/material";
 import api from "../services/api";
 
-const initialForm = {
-  name: "",
-  description: "",
-  image: "",
-};
+const initialForm = { name: "", description: "", image: "" };
 
 function AdminCategories() {
   const [categories, setCategories] = useState([]);
@@ -20,15 +26,10 @@ function AdminCategories() {
     try {
       setLoading(true);
       const response = await api.get("/categories?all=true");
-
       const data = response.data.data;
-      setCategories(
-        Array.isArray(data) ? data : data.categories || []
-      );
+      setCategories(Array.isArray(data) ? data : data.categories || []);
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Failed to load categories."
-      );
+      setError(err.response?.data?.message || "Failed to load categories.");
     } finally {
       setLoading(false);
     }
@@ -39,10 +40,7 @@ function AdminCategories() {
   }, []);
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
+    setFormData({ ...formData, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async (e) => {
@@ -63,9 +61,7 @@ function AdminCategories() {
       setEditingId(null);
       await fetchCategories();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to save category."
-      );
+      setError(err.response?.data?.message || "Unable to save category.");
     }
   };
 
@@ -82,10 +78,7 @@ function AdminCategories() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm("Are you sure you want to delete this category?")) {
-      return;
-    }
-
+    if (!window.confirm("Are you sure you want to delete this category?")) return;
     setError("");
     setSuccess("");
 
@@ -94,9 +87,7 @@ function AdminCategories() {
       setSuccess("Category deleted successfully.");
       await fetchCategories();
     } catch (err) {
-      setError(
-        err.response?.data?.message || "Unable to delete category."
-      );
+      setError(err.response?.data?.message || "Unable to delete category.");
     }
   };
 
@@ -108,106 +99,75 @@ function AdminCategories() {
   };
 
   return (
-    <main className="admin-categories-page">
-      <div className="admin-categories-header">
-        <div>
-          <h1>Category Management</h1>
-          <p>Create and manage your seafood categories.</p>
-        </div>
-        <span>{categories.length} Categories</span>
-      </div>
+    <Container maxWidth="xl" sx={{ py: 4 }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, mb: 3, flexWrap: "wrap" }}>
+        <Box>
+          <Typography component="h1" sx={{ fontSize: { xs: 26, md: 32 }, fontWeight: 900 }}>Category Management</Typography>
+          <Typography sx={{ mt: 0.5, color: "text.secondary" }}>Create and manage your seafood categories.</Typography>
+        </Box>
+        <Chip color="primary" label={`${categories.length} Categories`} />
+      </Box>
 
-      <form className="admin-category-form" onSubmit={handleSubmit}>
-        <h2>{editingId ? "Edit Category" : "Add New Category"}</h2>
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+      {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
-        {error && <p className="admin-error">{error}</p>}
-        {success && <p className="admin-success">{success}</p>}
-
-        <div className="admin-category-fields">
-          <label>
-            Category Name *
-            <input
-              name="name"
-              value={formData.name}
-              onChange={handleChange}
-              placeholder="e.g. Sea Fish"
-              required
-            />
-          </label>
-
-          <label>
-            Image URL
-            <input
-              name="image"
-              type="url"
-              value={formData.image}
-              onChange={handleChange}
-              placeholder="https://example.com/image.jpg"
-            />
-          </label>
-
-          <label className="admin-category-description">
-            Description
-            <textarea
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              placeholder="Enter category description"
-              rows="3"
-            />
-          </label>
-        </div>
-
-        <div className="admin-category-actions">
-          <button type="submit" disabled={loading}>
+      <Paper component="form" onSubmit={handleSubmit} elevation={0} sx={{ p: { xs: 2, md: 3 }, mb: 3, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+        <Typography component="h2" sx={{ mb: 2, fontSize: 19, fontWeight: 900 }}>
+          {editingId ? "Edit Category" : "Add New Category"}
+        </Typography>
+        <Grid container spacing={2}>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <TextField fullWidth label="Category Name" name="name" value={formData.name} onChange={handleChange} placeholder="e.g. Sea Fish" required />
+          </Grid>
+          <Grid size={{ xs: 12, md: 6 }}>
+            <TextField fullWidth label="Image URL" name="image" type="url" value={formData.image} onChange={handleChange} placeholder="https://example.com/image.jpg" />
+          </Grid>
+          <Grid size={12}>
+            <TextField fullWidth multiline minRows={3} label="Description" name="description" value={formData.description} onChange={handleChange} placeholder="Enter category description" />
+          </Grid>
+        </Grid>
+        <Box sx={{ display: "flex", gap: 1.5, mt: 2, flexWrap: "wrap" }}>
+          <Button type="submit" variant="contained" disabled={loading}>
             {editingId ? "Update Category" : "Create Category"}
-          </button>
+          </Button>
+          {editingId && <Button type="button" variant="outlined" onClick={cancelEdit}>Cancel</Button>}
+        </Box>
+      </Paper>
 
-          {editingId && (
-            <button type="button" onClick={cancelEdit}>
-              Cancel
-            </button>
-          )}
-        </div>
-      </form>
-
-      <section className="admin-category-list">
-        <h2>All Categories</h2>
-
-        {loading ? (
-          <p>Loading categories...</p>
-        ) : categories.length === 0 ? (
-          <p>No categories found.</p>
-        ) : (
-          <div className="admin-category-grid">
-            {categories.map((category) => (
-              <article className="admin-category-card" key={category._id}>
+      <Typography component="h2" sx={{ mb: 2, fontSize: 20, fontWeight: 900 }}>All Categories</Typography>
+      {loading ? (
+        <Typography align="center" sx={{ py: 5 }}>Loading categories...</Typography>
+      ) : categories.length === 0 ? (
+        <Paper elevation={0} sx={{ p: 5, textAlign: "center", border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+          <Typography color="text.secondary">No categories found.</Typography>
+        </Paper>
+      ) : (
+        <Grid container spacing={2}>
+          {categories.map((category) => (
+            <Grid size={{ xs: 12, sm: 6, lg: 4 }} key={category._id}>
+              <Paper component="article" elevation={0} sx={{ height: "100%", overflow: "hidden", border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
                 {category.image && (
-                  <img src={category.image} alt={category.name} />
+                  <Box component="img" src={category.image} alt={category.name} sx={{ display: "block", width: "100%", height: 190, objectFit: "cover", bgcolor: "action.hover" }} />
                 )}
-
-                <div className="admin-category-card-content">
-                  <h3>{category.name}</h3>
-                  <p>{category.description || "No description"}</p>
-                  <small>
-                    Status: {category.isActive ? "Active" : "Inactive"}
-                  </small>
-
-                  <div className="admin-category-card-actions">
-                    <button onClick={() => handleEdit(category)}>
-                      Edit
-                    </button>
-                    <button onClick={() => handleDelete(category._id)}>
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
-    </main>
+                <Box sx={{ p: 2.5 }}>
+                  <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 1 }}>
+                    <Typography component="h3" sx={{ fontWeight: 900 }}>{category.name}</Typography>
+                    <Chip size="small" color={category.isActive ? "success" : "default"} label={category.isActive ? "Active" : "Inactive"} />
+                  </Box>
+                  <Typography sx={{ mt: 1, minHeight: 40, color: "text.secondary", fontSize: 14 }}>
+                    {category.description || "No description"}
+                  </Typography>
+                  <Box sx={{ display: "flex", gap: 1, mt: 2 }}>
+                    <Button size="small" onClick={() => handleEdit(category)}>Edit</Button>
+                    <Button size="small" color="error" onClick={() => handleDelete(category._id)}>Delete</Button>
+                  </Box>
+                </Box>
+              </Paper>
+            </Grid>
+          ))}
+        </Grid>
+      )}
+    </Container>
   );
 }
 

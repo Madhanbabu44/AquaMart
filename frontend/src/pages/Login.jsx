@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
+import { Alert, Box, Button, Container, Paper, TextField, Typography } from "@mui/material";
 
 function Login() {
   const { login } = useAuth();
@@ -51,60 +52,26 @@ function Login() {
   };
 
   return (
-    <main className="auth-page">
-      <div className="auth-card">
-        <div className="auth-header">
-          <Link to="/" className="logo">
-            Aqua<span>Mart</span>
-            <small>FRESH FROM THE OCEAN</small>
-          </Link>
-
-          <h1>Welcome Back!</h1>
-          <p>Login to continue shopping with AquaMart.</p>
-        </div>
-
-        {error && <div className="auth-error">{error}</div>}
-
-        <form onSubmit={handleSubmit}>
-          <div className="form-group">
-            <label>Email Address</label>
-            <input
-              type="email"
-              name="email"
-              placeholder="Enter your email"
-              value={formData.email}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <div className="form-group">
-            <label>Password</label>
-            <input
-              type="password"
-              name="password"
-              placeholder="Enter your password"
-              value={formData.password}
-              onChange={handleChange}
-              required
-            />
-          </div>
-
-          <button
-            type="submit"
-            className="btn btn-primary auth-submit"
-            disabled={loading}
-          >
-            {loading ? "Logging in..." : "Login"}
-          </button>
-        </form>
-
-        <p className="auth-switch">
-          Don't have an account?
-          <Link to="/register"> Create Account</Link>
-        </p>
-      </div>
-    </main>
+    <Box sx={{ minHeight: "70vh", display: "grid", placeItems: "center", py: 8, bgcolor: "#edf7f3" }}>
+      <Container maxWidth="xs">
+        <Paper elevation={0} sx={{ p: { xs: 3, sm: 4 }, border: "1px solid", borderColor: "divider", borderRadius: 4, boxShadow: 8 }}>
+          <Typography component={Link} to="/" sx={{ display: "block", mb: 3, textAlign: "center", color: "primary.dark", fontSize: 24, fontWeight: 900, textDecoration: "none" }}>AquaMart</Typography>
+          <Typography component="h1" align="center" sx={{ mb: 1, fontSize: 28, fontWeight: 900 }}>Welcome Back!</Typography>
+          <Typography align="center" sx={{ mb: 3, color: "text.secondary", fontSize: 14 }}>Login to continue shopping.</Typography>
+          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
+          <Box component="form" onSubmit={handleSubmit}>
+            <TextField fullWidth required type="email" name="email" label="Email Address" value={formData.email} onChange={handleChange} sx={{ mb: 2 }} />
+            <TextField fullWidth required type="password" name="password" label="Password" value={formData.password} onChange={handleChange} sx={{ mb: 2.5 }} />
+            <Button type="submit" variant="contained" fullWidth size="large" disabled={loading}>
+              {loading ? "Logging in..." : "Login"}
+            </Button>
+          </Box>
+          <Typography align="center" sx={{ mt: 3, color: "text.secondary", fontSize: 14 }}>
+            Don't have an account? <Typography component={Link} to="/register" sx={{ color: "primary.main", fontWeight: 800, textDecoration: "none" }}>Create Account</Typography>
+          </Typography>
+        </Paper>
+      </Container>
+    </Box>
   );
 }
 

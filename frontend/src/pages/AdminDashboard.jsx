@@ -1,6 +1,34 @@
-
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  Alert,
+  Avatar,
+  Box,
+  Button,
+  Chip,
+  CircularProgress,
+  Container,
+  Grid,
+  Paper,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from "@mui/material";
+import {
+  Add as AddIcon,
+  Inventory2Outlined,
+  CategoryOutlined,
+  ShoppingBagOutlined,
+  PendingActionsOutlined,
+  AttachMoneyOutlined,
+  WarningAmberOutlined,
+  RefreshOutlined,
+  ArrowForward,
+} from "@mui/icons-material";
 import api from "../services/api";
 
 function AdminDashboard() {
@@ -13,327 +41,129 @@ function AdminDashboard() {
 
   const fetchDashboard = useCallback(async (isRefresh = false) => {
     try {
-      if (isRefresh) {
-        setRefreshing(true);
-      } else {
-        setLoading(true);
-      }
-
+      if (isRefresh) setRefreshing(true);
+      else setLoading(true);
       setError("");
-
       const response = await api.get("/dashboard/admin");
-      const dashboardData = response.data.data;
-
-      setStats(dashboardData.stats || {});
-      setRecentOrders(dashboardData.recentOrders || []);
+      setStats(response.data.data?.stats || {});
+      setRecentOrders(response.data.data?.recentOrders || []);
       setLastUpdated(new Date());
     } catch (err) {
-      setError(
-        err.response?.data?.message ||
-          "Unable to load dashboard."
-      );
+      setError(err.response?.data?.message || "Unable to load dashboard.");
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
   }, []);
 
-  useEffect(() => {
-    fetchDashboard();
-  }, [fetchDashboard]);
+  useEffect(() => { fetchDashboard(); }, [fetchDashboard]);
 
-  const formatAmount = (amount) =>
-    Number(amount || 0).toLocaleString("en-IN", {
-      style: "currency",
-      currency: "INR",
-      maximumFractionDigits: 2,
-    });
-
-  const formatDate = (date) =>
-    date
-      ? new Date(date).toLocaleDateString("en-IN", {
-          day: "2-digit",
-          month: "short",
-          year: "numeric",
-        })
-      : "-";
-
-  const getStatusClass = (status) => {
+  const formatAmount = (amount) => Number(amount || 0).toLocaleString("en-IN", {
+    style: "currency", currency: "INR", maximumFractionDigits: 2,
+  });
+  const formatDate = (date) => date ? new Date(date).toLocaleDateString("en-IN", {
+    day: "2-digit", month: "short", year: "numeric",
+  }) : "-";
+  const statusColor = (status) => {
     const value = status?.toLowerCase();
-
-    if (value === "delivered" || value === "paid") {
-      return "status-success";
-    }
-
-    if (value === "cancelled" || value === "failed") {
-      return "status-danger";
-    }
-
-    if (value === "shipped" || value === "processing") {
-      return "status-info";
-    }
-
-    return "status-warning";
+    if (value === "delivered" || value === "paid") return "success";
+    if (value === "cancelled" || value === "failed") return "error";
+    if (value === "shipped" || value === "processing") return "info";
+    return "warning";
   };
 
-  const statCards = [
-    {
-      title: "Total Products",
-      value: stats.totalProducts ?? 0,
-      subtitle: `${stats.activeProducts ?? 0} active products`,
-      icon: "📦",
-      link: "/admin/products",
-      linkText: "Manage products",
-    },
-    {
-      title: "Total Categories",
-      value: stats.totalCategories ?? 0,
-      subtitle: "Product categories",
-      icon: "🗂️",
-      link: "/admin/categories",
-      linkText: "Manage categories",
-    },
-    {
-      title: "Total Orders",
-      value: stats.totalOrders ?? 0,
-      subtitle: "All customer orders",
-      icon: "🛒",
-      link: "/admin/orders",
-      linkText: "View orders",
-    },
-    {
-      title: "Pending Orders",
-      value: stats.pendingOrders ?? 0,
-      subtitle: "Orders to process",
-      icon: "⏳",
-      link: "/admin/orders",
-      linkText: "Process orders",
-    },
-    {
-      title: "Total Paid Revenue",
-      value: formatAmount(stats.totalRevenue),
-      subtitle: "Successfully paid orders",
-      icon: "💰",
-      link: null,
-      linkText: null,
-    },
-    {
-      title: "Low Stock Products",
-      value: stats.lowStockProducts ?? 0,
-      subtitle: "Stock quantity ≤ 5",
-      icon: "⚠️",
-      link: "/admin/products",
-      linkText: "Check inventory",
-      warning: true,
-    },
+  const cards = [
+    { title: "Total Products", value: stats.totalProducts ?? 0, subtitle: `${stats.activeProducts ?? 0} active`, icon: Inventory2Outlined, link: "/admin/products" },
+    { title: "Categories", value: stats.totalCategories ?? 0, subtitle: "Product categories", icon: CategoryOutlined, link: "/admin/categories" },
+    { title: "Total Orders", value: stats.totalOrders ?? 0, subtitle: "All customer orders", icon: ShoppingBagOutlined, link: "/admin/orders" },
+    { title: "Pending Orders", value: stats.pendingOrders ?? 0, subtitle: "Orders to process", icon: PendingActionsOutlined, link: "/admin/orders" },
+    { title: "Paid Revenue", value: formatAmount(stats.totalRevenue), subtitle: "Successfully paid", icon: AttachMoneyOutlined },
+    { title: "Low Stock", value: stats.lowStockProducts ?? 0, subtitle: "Stock quantity <= 5", icon: WarningAmberOutlined, link: "/admin/inventory", warning: true },
   ];
 
   if (loading) {
     return (
-      <main className="admin-dashboard">
-        <div className="dashboard-loading">
-          <div className="dashboard-spinner"></div>
-          <p>Loading dashboard...</p>
-        </div>
-      </main>
+      <Box sx={{ minHeight: "70vh", display: "grid", placeItems: "center" }}>
+        <CircularProgress />
+      </Box>
     );
   }
 
   return (
-    <main className="admin-dashboard">
-      <div className="admin-dashboard-header">
-        <div>
-          <span className="dashboard-eyebrow">
-            AQUAMART MANAGEMENT
-          </span>
+    <Container maxWidth="xl" sx={{ py: 4 }}>
+      <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 2, mb: 3, flexWrap: "wrap" }}>
+        <Box>
+          <Typography sx={{ color: "primary.main", fontSize: 10, fontWeight: 800, letterSpacing: 1.8 }}>AQUAMART MANAGEMENT</Typography>
+          <Typography component="h1" sx={{ mt: 0.75, fontSize: { xs: 26, md: 32 }, fontWeight: 900 }}>Admin Dashboard</Typography>
+          <Typography sx={{ mt: 0.5, color: "text.secondary", fontSize: 14 }}>Monitor store performance and daily operations.</Typography>
+          {lastUpdated && <Typography sx={{ mt: 1, color: "text.disabled", fontSize: 12 }}>Last updated: {lastUpdated.toLocaleTimeString("en-IN")}</Typography>}
+        </Box>
+        <Box sx={{ display: "flex", gap: 1 }}>
+          <Button variant="outlined" startIcon={<RefreshOutlined />} onClick={() => fetchDashboard(true)} disabled={refreshing}>Refresh</Button>
+          <Button component={Link} to="/admin/products" variant="contained" startIcon={<AddIcon />}>Add Product</Button>
+        </Box>
+      </Box>
 
-          <h1>Admin Dashboard</h1>
+      {error && <Alert severity="error" sx={{ mb: 3 }}>{error}</Alert>}
 
-          <p>
-            Monitor your store performance and manage daily operations.
-          </p>
-
-          {lastUpdated && (
-            <small className="dashboard-updated">
-              Last updated: {lastUpdated.toLocaleTimeString("en-IN")}
-            </small>
-          )}
-        </div>
-
-        <div className="dashboard-header-actions">
-          <button
-            type="button"
-            className="dashboard-refresh-btn"
-            onClick={() => fetchDashboard(true)}
-            disabled={refreshing}
-          >
-            {refreshing ? "Refreshing..." : "↻ Refresh"}
-          </button>
-
-          <Link
-            to="/admin/products"
-            className="dashboard-primary-link"
-          >
-            + Add Product
-          </Link>
-        </div>
-      </div>
-
-      {error && (
-        <div className="admin-error">
-          <span>{error}</span>
-
-          <button
-            type="button"
-            onClick={() => fetchDashboard(true)}
-          >
-            Try Again
-          </button>
-        </div>
-      )}
-
-      <section className="dashboard-stats">
-        {statCards.map((card) => (
-          <article
-            key={card.title}
-            className={`dashboard-stat-card ${
-              card.warning ? "dashboard-warning-card" : ""
-            }`}
-          >
-            <div className="dashboard-stat-top">
-              <span>{card.title}</span>
-              <span className="dashboard-stat-icon">
-                {card.icon}
-              </span>
-            </div>
-
-            <h2>{card.value}</h2>
-
-            <small>{card.subtitle}</small>
-
-            {card.link && (
-              <Link to={card.link}>
-                {card.linkText} →
-              </Link>
-            )}
-          </article>
+      <Grid container spacing={2}>
+        {cards.map((card) => (
+          <Grid size={{ xs: 12, sm: 6, md: 4 }} key={card.title}>
+            <Paper elevation={0} sx={{ p: 2.5, height: "100%", border: "1px solid", borderColor: card.warning ? "#f1c27d" : "divider", bgcolor: card.warning ? "#fffaf2" : "white", borderRadius: 3 }}>
+              <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+                <Typography sx={{ color: "text.secondary", fontSize: 13, fontWeight: 700 }}>{card.title}</Typography>
+                <Avatar sx={{ bgcolor: card.warning ? "#fff0d7" : "#e8f4f1", color: card.warning ? "warning.main" : "primary.main", width: 42, height: 42 }}>
+                  <card.icon />
+                </Avatar>
+              </Box>
+              <Typography sx={{ mt: 1.5, fontSize: 28, fontWeight: 900, overflowWrap: "anywhere" }}>{card.value}</Typography>
+              <Typography sx={{ mt: 0.5, color: "text.secondary", fontSize: 12 }}>{card.subtitle}</Typography>
+              {card.link && <Button component={Link} to={card.link} size="small" endIcon={<ArrowForward />} sx={{ mt: 1.5, px: 0 }}>View details</Button>}
+            </Paper>
+          </Grid>
         ))}
-      </section>
+      </Grid>
 
-      <section className="dashboard-quick-actions">
-        <div className="dashboard-section-header">
-          <div>
-            <h2>Quick Actions</h2>
-            <p>Frequently used store management options.</p>
-          </div>
-        </div>
-
-        <div className="dashboard-action-grid">
-          <Link to="/admin/products">
-            <span className="dashboard-action-icon">📦</span>
-            <strong>Manage Products</strong>
-            <span>Add, edit and update products.</span>
-          </Link>
-
-          <Link to="/admin/categories">
-            <span className="dashboard-action-icon">🗂️</span>
-            <strong>Manage Categories</strong>
-            <span>Create and organize categories.</span>
-          </Link>
-
-          <Link to="/admin/orders">
-            <span className="dashboard-action-icon">🛒</span>
-            <strong>Manage Orders</strong>
-            <span>View and update customer orders.</span>
-          </Link>
-        </div>
-      </section>
-
-      <section className="dashboard-recent-orders">
-        <div className="dashboard-section-header">
-          <div>
-            <h2>Recent Orders</h2>
-            <p>Latest customer orders from your store.</p>
-          </div>
-
-          <Link to="/admin/orders">
-            View all orders →
-          </Link>
-        </div>
-
+      <Paper elevation={0} sx={{ mt: 3, p: { xs: 2, md: 3 }, border: "1px solid", borderColor: "divider", borderRadius: 3 }}>
+        <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center", mb: 2 }}>
+          <Box>
+            <Typography sx={{ fontWeight: 900, fontSize: 18 }}>Recent Orders</Typography>
+            <Typography sx={{ mt: 0.5, color: "text.secondary", fontSize: 13 }}>Latest customer orders</Typography>
+          </Box>
+          <Button component={Link} to="/admin/orders" endIcon={<ArrowForward />}>View all</Button>
+        </Box>
         {recentOrders.length === 0 ? (
-          <div className="dashboard-empty">
-            <span>🛒</span>
-            <p>No orders found yet.</p>
-          </div>
+          <Alert severity="info">No orders found yet.</Alert>
         ) : (
-          <div className="dashboard-table-wrapper">
-            <table>
-              <thead>
-                <tr>
-                  <th>Order ID</th>
-                  <th>Customer</th>
-                  <th>Date</th>
-                  <th>Amount</th>
-                  <th>Payment</th>
-                  <th>Status</th>
-                </tr>
-              </thead>
-
-              <tbody>
+          <TableContainer sx={{ overflowX: "auto" }}>
+            <Table sx={{ minWidth: 780 }}>
+              <TableHead>
+                <TableRow>
+                  {["Order ID", "Customer", "Date", "Amount", "Payment", "Status"].map((head) => (
+                    <TableCell key={head} sx={{ fontWeight: 800, bgcolor: "#f7faf8" }}>{head}</TableCell>
+                  ))}
+                </TableRow>
+              </TableHead>
+              <TableBody>
                 {recentOrders.map((order) => (
-                  <tr key={order._id}>
-                    <td>
-                      <strong>{order.orderReference}</strong>
-                    </td>
-
-                    <td>
-                      <div className="dashboard-customer">
-                        <strong>
-                          {order.user?.name || "Customer"}
-                        </strong>
-
-                        <small>
-                          {order.user?.email || ""}
-                        </small>
-                      </div>
-                    </td>
-
-                    <td>{formatDate(order.createdAt)}</td>
-
-                    <td>
-                      <strong>
-                        {formatAmount(order.totalAmount)}
-                      </strong>
-                    </td>
-
-                    <td>
-                      <span
-                        className={`dashboard-status ${getStatusClass(
-                          order.paymentStatus
-                        )}`}
-                      >
-                        {order.paymentStatus}
-                      </span>
-                    </td>
-
-                    <td>
-                      <span
-                        className={`dashboard-status ${getStatusClass(
-                          order.orderStatus
-                        )}`}
-                      >
-                        {order.orderStatus}
-                      </span>
-                    </td>
-                  </tr>
+                  <TableRow key={order._id} hover>
+                    <TableCell><Typography sx={{ fontWeight: 800 }}>{order.orderReference}</Typography></TableCell>
+                    <TableCell>
+                      <Typography sx={{ fontWeight: 700, fontSize: 13 }}>{order.user?.name || "Customer"}</Typography>
+                      <Typography sx={{ color: "text.secondary", fontSize: 12 }}>{order.user?.email || "-"}</Typography>
+                    </TableCell>
+                    <TableCell>{formatDate(order.createdAt)}</TableCell>
+                    <TableCell sx={{ fontWeight: 800 }}>{formatAmount(order.totalAmount)}</TableCell>
+                    <TableCell><Chip label={order.paymentStatus} size="small" color={statusColor(order.paymentStatus)} /></TableCell>
+                    <TableCell><Chip label={order.orderStatus} size="small" color={statusColor(order.orderStatus)} /></TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
-          </div>
+              </TableBody>
+            </Table>
+          </TableContainer>
         )}
-      </section>
-    </main>
+      </Paper>
+    </Container>
   );
 }
 

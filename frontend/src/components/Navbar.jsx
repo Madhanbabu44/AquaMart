@@ -9,12 +9,17 @@ import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import NotificationBell from "./NotificationBell";
+import { AppBar, Badge, Box, Button, Container, Toolbar, Typography, useMediaQuery } from "@mui/material";
+import { FavoriteBorder, ShoppingCartOutlined } from "@mui/icons-material";
+import { useTheme } from "@mui/material/styles";
 function Navbar() {
   const { user, logout, loading } = useAuth();
   const { cartCount } = useCart();
   const { wishlist } = useWishlist();
 
   const navigate = useNavigate();
+  const theme = useTheme();
+  const mobile = useMediaQuery(theme.breakpoints.down("md"));
 
   const handleLogout = async () => {
     try {
@@ -26,119 +31,64 @@ function Navbar() {
   };
 
   return (
-    <header className="navbar">
-      <div className="container nav-content">
+    <AppBar
+      position="sticky"
+      elevation={0}
+      sx={{ bgcolor: "rgba(255,255,255,.96)", color: "text.primary", borderBottom: "1px solid", borderColor: "divider", backdropFilter: "blur(16px)" }}
+    >
+      <Container maxWidth="xl">
+        <Toolbar disableGutters sx={{ minHeight: { xs: 68, md: 78 }, gap: 2 }}>
+          <Typography component={Link} to="/" sx={{ mr: mobile ? "auto" : 4, color: "#082f35", fontWeight: 900, fontSize: 24, textDecoration: "none", whiteSpace: "nowrap" }}>
+            Aqua<span style={{ color: "#f49a64" }}>Mart</span>
+          </Typography>
 
-        {/* Logo */}
-        <Link to="/" className="logo">
-          Aqua<span>Mart</span>
-          <small>FRESH FROM THE OCEAN</small>
-        </Link>
-
-        {/* Main Navigation */}
-        <nav className="nav-links">
-          <NavLink to="/">Home</NavLink>
-          <NavLink to="/shop">Shop</NavLink>
-
-          <a href="/#categories">Categories</a>
-          <a href="/#about">About</a>
-
-          {/* Admin Navigation */}
-          {!loading && user?.role === "admin" && (
-            <>
-              <NavLink to="/admin">
-                Admin Dashboard
-              </NavLink>
-              <NavLink to="/admin/reports">
-                Reports & Analytics
-                </NavLink>
-              <NavLink to="/admin/categories">
-                Manage Categories
-              </NavLink>
-
-              <NavLink to="/admin/products">
-                Manage Products
-              </NavLink>
-
-              <NavLink to="/admin/inventory">
-                Inventory
-              </NavLink>
-
-              <NavLink to="/admin/orders">
-                Manage Orders
-              </NavLink>
-              <NavLink to="/admin/activity-logs">
-  Activity Logs
-</NavLink>
-            </>
+          {!mobile && (
+            <Box sx={{ display: "flex", alignItems: "center", gap: 2.5, flex: 1 }}>
+              <Button component={NavLink} to="/" color="inherit" sx={{ textTransform: "none" }}>Home</Button>
+              <Button component={NavLink} to="/shop" color="inherit" sx={{ textTransform: "none" }}>Shop</Button>
+              <Button component={Link} to="/#categories" color="inherit" sx={{ textTransform: "none" }}>Categories</Button>
+              <Button component={Link} to="/#about" color="inherit" sx={{ textTransform: "none" }}>About</Button>
+              {!loading && user?.role === "admin" && <Button component={NavLink} to="/admin" color="inherit">Admin Panel</Button>}
+              {!loading && user?.role === "customer" && (
+                <>
+                  <Button component={NavLink} to="/my-orders" color="inherit" sx={{ textTransform: "none" }}>My Orders</Button>
+                  <Button component={NavLink} to="/addresses" color="inherit" sx={{ textTransform: "none" }}>Addresses</Button>
+                  <Button component={NavLink} to="/profile" color="inherit" sx={{ textTransform: "none" }}>Profile</Button>
+                </>
+              )}
+            </Box>
           )}
 
-          {/* Customer Profile */}
-          {!loading && user?.role === "customer" && (
-            <>
-              <NavLink to="/my-orders">
-                My Orders
-              </NavLink>
-
-              <NavLink to="/profile">
-                My Profile
-              </NavLink>
-            </>
-          )}
-        </nav>
-
-        {/* Right Navigation Actions */}
-        <div className="nav-actions">
-
-          {/* Cart */}
-          <Link to="/cart" className="cart-link">
-            🛒 Cart ({cartCount})
-          </Link>
-{user && <NotificationBell />}
-          {/* Wishlist */}
-          {!loading && user?.role === "customer" && (
-            <Link
-              to="/wishlist"
-              className="navbar-wishlist-link"
-            >
-              ♡ Wishlist ({wishlist.length})
-            </Link>
-          )}
-<NavLink to="/addresses">
-  My Addresses
-</NavLink>
-          {/* Authentication */}
-          {loading ? (
-            <span>Loading...</span>
-          ) : user ? (
-            <>
-              <Link to="/account" className="account-link">
-                Hi, {user.name?.split(" ")[0]}
-              </Link>
-
-              <button
-                type="button"
-                className="logout-button"
-                onClick={handleLogout}
-              >
-                Logout
-              </button>
-            </>
-          ) : (
-            <>
-              <Link to="/login" className="login-link">
-                Login
-              </Link>
-
-              <Link to="/register" className="register-link">
-                Register
-              </Link>
-            </>
-          )}
-
-        </div>
-      </div>
-    </header>
+          <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
+            {user?.role !== "admin" && (
+              <Button component={Link} to="/cart" variant="contained" size="small" startIcon={<Badge badgeContent={cartCount} color="secondary"><ShoppingCartOutlined /></Badge>} sx={{ textTransform: "none", borderRadius: 99, display: { xs: "none", sm: "inline-flex" } }}>
+                Cart
+              </Button>
+            )}
+            {user && <NotificationBell />}
+            {!loading && user?.role === "customer" && (
+              <Button component={Link} to="/wishlist" color="inherit" startIcon={<FavoriteBorder />} sx={{ textTransform: "none", display: { xs: "none", md: "inline-flex" } }}>
+                {wishlist.length}
+              </Button>
+            )}
+            {!loading && !user && (
+              <>
+                <Button component={Link} to="/login" color="inherit" sx={{ textTransform: "none" }}>Login</Button>
+                <Button component={Link} to="/register" variant="contained" sx={{ textTransform: "none", borderRadius: 99 }}>Register</Button>
+              </>
+            )}
+            {user && (
+              <>
+                <Button component={Link} to="/account" color="inherit" sx={{ textTransform: "none", display: { xs: "none", sm: "inline-flex" } }}>
+                  Hi, {user.name?.split(" ")[0]}
+                </Button>
+                <Button size="small" onClick={handleLogout} sx={{ textTransform: "none", display: { xs: "none", md: "inline-flex" } }}>Logout</Button>
+              </>
+            )}
+          </Box>
+        </Toolbar>
+      </Container>
+    </AppBar>
   );
 }
 

@@ -150,9 +150,16 @@ ADMIN_PASSWORD=ChangeThisAdminPassword
 
 RAZORPAY_KEY_ID=rzp_test_your_key_id
 RAZORPAY_KEY_SECRET=your_razorpay_test_secret
+
+CLOUDINARY_CLOUD_NAME=your_cloud_name
+CLOUDINARY_API_KEY=your_api_key
+CLOUDINARY_API_SECRET=your_api_secret
 ```
 
 Replace the placeholder values with your actual development credentials.
+Configure the Cloudinary values in the backend environment (including Render)
+to enable admin product image uploads. Product documents store the resulting
+Cloudinary secure URL in the `image` field.
 
 ### 3. Create Admin Account
 

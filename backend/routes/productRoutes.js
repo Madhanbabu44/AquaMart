@@ -7,12 +7,14 @@ import {
   updateProduct,
   deleteProduct,
   getAdminProducts,
+  uploadProductImage,
 } from "../controllers/productController.js";
 
 import {
   protect,
   adminOnly,
 } from "../middleware/authMiddleware.js";
+import parseProductImage from "../middleware/productImageUpload.js";
 
 const router = express.Router();
 
@@ -24,6 +26,13 @@ router.get("/", getProducts);
 router.get("/:id", getProductById);
 
 // Admin routes
+router.post(
+  "/upload-image",
+  protect,
+  adminOnly,
+  parseProductImage,
+  uploadProductImage
+);
 router.post("/", protect, adminOnly, createProduct);
 router.put("/:id", protect, adminOnly, updateProduct);
 router.delete("/:id", protect, adminOnly, deleteProduct);
